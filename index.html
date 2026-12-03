@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amigo Invisible - Sorteo Mágico</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter y Fredoka para detalles festivos -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti para celebración -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Fredoka', 'sans-serif'],
+                    },
+                    colors: {
+                        festive: {
+                            red: '#E11D48',
+                            redDark: '#BE123C',
+                            coral: '#FB7185',
+                            gold: '#F59E0B',
+                            goldLight: '#FEF3C7',
+                            emerald: '#10B981',
+                            emeraldDark: '#059669',
+                            cream: '#FFFBF7'
+                        }
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-in': 'bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        bounceIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.85)' },
+                            '100%': { opacity: '1', transform: 'scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FFFBF7;
+            background-image: 
+                radial-gradient(at 15% 15%, rgba(251, 113, 133, 0.12) 0px, transparent 50%),
+                radial-gradient(at 85% 20%, rgba(245, 158, 11, 0.12) 0px, transparent 50%),
+                radial-gradient(at 50% 90%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            min-height: 100vh;
+        }
+
+        /* Estilos del Tambor / Máquina de Bingo */
+        .bingo-window {
+            position: relative;
+            height: 210px;
+            overflow: hidden;
+            background: linear-gradient(180deg, #1E1B18 0%, #292524 50%, #1E1B18 100%);
+            box-shadow: inset 0 12px 24px rgba(0,0,0,0.75), inset 0 -12px 24px rgba(0,0,0,0.75), 0 10px 25px -5px rgba(225, 29, 72, 0.25);
+        }
+
+        .bingo-highlight {
+            position: absolute;
+            top: 50%;
+            left: 10px;
+            right: 10px;
+            height: 70px;
+            transform: translateY(-50%);
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.15) 0%, rgba(255, 255, 255, 0.18) 50%, rgba(245, 158, 11, 0.15) 100%);
+            border-top: 2px solid #F59E0B;
+            border-bottom: 2px solid #F59E0B;
+            border-radius: 12px;
+            pointer-events: none;
+            z-index: 10;
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.3);
+        }
+
+        /* Todos los ítems mantienen el mismo color mientras gira el bolillero */
+        .bingo-item {
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: #FDE68A;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            user-select: none;
+            padding: 0 16px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: color 0.3s ease, transform 0.3s ease;
+        }
+
+        /* Se ilumina recién cuando la ruleta se detiene */
+        .bingo-item.is-winner {
+            color: #FFFFFF;
+            transform: scale(1.06);
+            text-shadow: 0 0 14px rgba(245, 158, 11, 0.85), 0 2px 4px rgba(0, 0, 0, 0.7);
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-stone-800 antialiased selection:bg-rose-200 selection:text-rose-900 flex flex-col justify-between">
+
+    <!-- Barra Superior -->
+    <header class="w-full max-w-2xl mx-auto px-4 pt-5 pb-2 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="app.goHomeIfOrganizer()" title="Inicio">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center text-white shadow-md shadow-rose-500/20 text-xl">
+                🎁
+            </div>
+            <div>
+                <h1 class="font-display font-bold text-xl tracking-tight text-stone-800 leading-none">Amigo Invisible</h1>
+                <span class="text-xs font-medium text-stone-500">Sorteo Interactivo</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notificación Toast Flotante -->
+    <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+
+    <!-- Contenedor Principal -->
+    <main class="w-full max-w-2xl mx-auto px-4 py-4 flex-grow flex flex-col justify-center">
+
+        <!-- ========================================================= -->
+        <!-- VISTA 1: CONFIGURACIÓN DEL SORTEO (ORGANIZADOR)           -->
+        <!-- ========================================================= -->
+        <section id="viewSetup" class="bg-white/95 backdrop-blur-sm rounded-3xl shadow-xl shadow-stone-200/60 border border-stone-100 p-6 sm:p-8 animate-bounce-in">
+            <div class="text-center mb-6">
+                <span class="inline-block px-3 py-1 rounded-full bg-rose-50 text-rose-600 text-xs font-semibold tracking-wide uppercase mb-2">
+                    ✨ Paso 1 de 2
+                </span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-stone-800">Armá tu Amigo Invisible</h2>
+                <p class="text-stone-500 text-sm sm:text-base mt-1">Cargá el festejo, sumá a los participantes y generá el link mágico para compartir.</p>
+            </div>
+
+            <!-- Nombre del Festejo -->
+            <div class="mb-5">
+                <label for="eventNameInput" class="block text-sm font-semibold text-stone-700 mb-2">
+                    🎉 Nombre del festejo o evento
+                </label>
+                <input 
+                    type="text" 
+                    id="eventNameInput" 
+                    placeholder="Ej: Navidad en Familia, Cena de Oficina..." 
+                    maxlength="50"
+                    class="w-full px-4 py-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition font-medium"
+                >
+            </div>
+
+            <!-- Agregar Participantes (Protagonista) -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="participantInput" class="block text-base font-display font-bold text-stone-800">
+                        👥 Participantes del sorteo
+                    </label>
+                    <span id="participantCountBadge" class="px-2.5 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-bold">0</span>
+                </div>
+
+                <div class="flex gap-2 mb-3">
+                    <input 
+                        type="text" 
+                        id="participantInput" 
+                        placeholder="Escribí un nombre y presioná Enter..." 
+                        maxlength="28"
+                        class="flex-grow px-4 py-3.5 rounded-2xl bg-white border-2 border-rose-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition font-medium shadow-sm"
+                    >
+                    <button 
+                        type="button" 
+                        onclick="app.addParticipant()" 
+                        class="px-5 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-display font-semibold text-sm sm:text-base shadow-sm transition shrink-0"
+                    >
+                        Agregar +
+                    </button>
+                </div>
+
+                <!-- Lista Visual Destacada de Participantes -->
+                <div id="emptyParticipantsMsg" class="text-center py-6 px-4 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/60 text-stone-400 text-sm">
+                    Todavía no agregaste participantes. Sumá al menos <strong>3 personas</strong> para armar el sorteo.
+                </div>
+                <ul id="participantsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1 hidden"></ul>
+            </div>
+
+            <!-- PIN de Organizador (Secundario y discreto) -->
+            <div class="mb-6 p-3.5 rounded-2xl bg-stone-50/80 border border-stone-200/70">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div>
+                        <label for="organizerPinInput" class="block text-xs font-semibold text-stone-600">
+                            🛡️ PIN de organizador <span class="font-normal text-stone-400">(4 números, opcional si nadie se suma tarde)</span>
+                        </label>
+                        <p class="text-[11px] text-stone-400 mt-0.5">Te sirve por si más adelante necesitás agregar gente.</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <input 
+                            type="password" 
+                            inputmode="numeric" 
+                            pattern="\d*" 
+                            maxlength="4" 
+                            id="organizerPinInput" 
+                            placeholder="1234" 
+                            autocomplete="off"
+                            class="w-24 text-center px-2.5 py-2 rounded-xl bg-white border border-stone-200 text-stone-700 placeholder-stone-300 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400 transition font-mono text-sm font-bold tracking-widest"
+                        >
+                        <button 
+                            type="button" 
+                            onclick="app.generateRandomOrgPin()" 
+                            class="px-2.5 py-2 rounded-xl bg-stone-200/70 hover:bg-stone-200 active:scale-95 text-stone-700 font-medium text-xs transition"
+                            title="Generar PIN aleatorio"
+                        >
+                            🎲 Azar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botón Realizar Sorteo -->
+            <button 
+                type="button" 
+                onclick="app.generateDraw()" 
+                class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-700 hover:to-amber-600 active:scale-[0.98] text-white font-display font-bold text-lg shadow-lg shadow-rose-500/25 transition flex items-center justify-center gap-2"
+            >
+                <span>🎰 Realizar Sorteo</span>
+            </button>
+
+            <!-- Recuperar sorteo anterior -->
+            <div id="restorePreviousBox" class="hidden mt-4 pt-4 border-t border-stone-100 text-center">
+                <button 
+                    type="button" 
+                    onclick="app.restoreFromLocal()" 
+                    class="text-xs font-semibold text-amber-700 hover:text-amber-800 underline underline-offset-2"
+                >
+                    ↩️ Recuperar último sorteo armado en este dispositivo
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISTA 2: COMPARTIR LINK DEL SORTEO                        -->
+        <!-- ========================================================= -->
+        <section id="viewShare" class="hidden bg-white/95 backdrop-blur-sm rounded-3xl shadow-xl shadow-stone-200/60 border border-stone-100 p-6 sm:p-8 animate-bounce-in text-center">
+            <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold tracking-wide uppercase mb-2">
+                ✅ ¡Sorteo Listo!
+            </span>
+            <h2 id="shareEventTitle" class="font-display text-2xl sm:text-3xl font-bold text-stone-800"></h2>
+            <p id="shareCountInfo" class="text-sm text-stone-500 mt-1 mb-6"></p>
+
+            <div class="bg-stone-50 border border-stone-200 rounded-2xl p-4 mb-5 text-left">
+                <label class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">
+                    🔗 Link único para compartir con el grupo
+                </label>
+                <div class="flex gap-2">
+                    <input 
+                        type="text" 
+                        id="generalLinkInput" 
+                        readonly 
+                        class="flex-grow px-3 py-2.5 rounded-xl bg-white border border-stone-200 text-xs text-stone-600 font-mono focus:outline-none"
+                    >
+                    <button 
+                        type="button" 
+                        onclick="app.copyGeneralLink()" 
+                        class="px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold transition shrink-0"
+                    >
+                        Copiar
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button 
+                    type="button" 
+                    onclick="app.shareWhatsAppGeneral()" 
+                    class="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-display font-bold text-base shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2"
+                >
+                    <span>📲 Enviar por WhatsApp al grupo</span>
+                </button>
+
+                <button 
+                    type="button" 
+                    onclick="app.enterParticipantMode()" 
+                    class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-700 hover:to-amber-600 active:scale-[0.98] text-white font-display font-bold text-base shadow-md transition flex items-center justify-center gap-2"
+                >
+                    <span>👥 Participantes</span>
+                </button>
+
+                <button 
+                    type="button" 
+                    onclick="app.openAddLateModal()" 
+                    class="w-full py-2.5 px-4 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-sm border border-amber-200/80 transition"
+                >
+                    ➕ Sumar nuevos participantes al sorteo
+                </button>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-stone-100">
+                <button 
+                    type="button" 
+                    onclick="app.resetToSetup()" 
+                    class="text-xs text-stone-400 hover:text-rose-600 font-medium underline underline-offset-2 transition"
+                >
+                    Armar un sorteo nuevo desde cero
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISTA 3: TABLERO DE PARTICIPANTES                         -->
+        <!-- ========================================================= -->
+        <section id="viewParticipants" class="hidden bg-white/95 backdrop-blur-sm rounded-3xl shadow-xl shadow-stone-200/60 border border-stone-100 p-6 sm:p-8 animate-bounce-in">
+            <div class="text-center mb-6">
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold tracking-wide uppercase mb-2">
+                    🎁 Sorteo Activo
+                </span>
+                <h2 id="boardEventTitle" class="font-display text-2xl sm:text-3xl font-bold text-stone-800"></h2>
+                <p class="text-stone-600 text-sm sm:text-base mt-1.5 font-medium">
+                    Tocá tu nombre, creá un PIN y averiguá quién te tocó.
+                </p>
+            </div>
+
+            <div id="participantsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-6"></div>
+
+            <div class="pt-4 border-t border-stone-100 flex flex-wrap items-center justify-center gap-4 text-xs">
+                <button 
+                    type="button" 
+                    onclick="app.requestAddLateAuth()" 
+                    class="text-amber-700 hover:text-amber-800 font-semibold underline underline-offset-2 transition"
+                >
+                    🔐 Sumar participantes (Organizador)
+                </button>
+                <button 
+                    type="button" 
+                    onclick="app.resetToSetup()" 
+                    class="text-stone-500 hover:text-rose-600 font-medium underline underline-offset-2 transition"
+                >
+                    Crear otro sorteo
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: VERIFICACIÓN PIN DE ORGANIZADOR                  -->
+    <!-- ========================================================= -->
+    <div id="orgPinModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-100 animate-bounce-in text-center">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-3xl">
+                🛡️
+            </div>
+            <h3 class="font-display text-xl font-bold text-stone-800">Acceso de Organizador</h3>
+            <p class="text-sm text-stone-500 mt-1.5 mb-4">
+                Ingresá el PIN de 4 dígitos del organizador para poder sumar nuevos participantes:
+            </p>
+
+            <div class="mb-4">
+                <input 
+                    type="password" 
+                    inputmode="numeric" 
+                    pattern="\d*" 
+                    maxlength="4" 
+                    id="verifyOrgPinInput" 
+                    placeholder="••••" 
+                    autocomplete="off"
+                    class="w-full text-center tracking-[0.6em] text-2xl font-mono font-bold px-4 py-3 rounded-2xl bg-stone-50 border-2 border-stone-200 text-stone-800 placeholder-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition"
+                >
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button 
+                    type="button" 
+                    onclick="app.verifyOrgPinAndOpenAddModal()" 
+                    class="w-full py-3.5 px-4 rounded-2xl bg-stone-800 hover:bg-stone-900 active:scale-[0.98] text-white font-display font-bold text-base shadow-md transition"
+                >
+                    🔓 Verificar y continuar
+                </button>
+                <button 
+                    type="button" 
+                    onclick="app.closeOrgPinModal()" 
+                    class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium text-sm transition"
+                >
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: SUMAR PARTICIPANTES TARDE AL SORTEO              -->
+    <!-- ========================================================= -->
+    <div id="addLateModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-100 animate-bounce-in">
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 mx-auto mb-2 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl">
+                    ➕
+                </div>
+                <h3 class="font-display text-xl font-bold text-stone-800">Sumar participantes</h3>
+                <p class="text-xs text-stone-500 mt-1">Agregá a quienes se sumaron a último momento y elegí cómo actualizar el link.</p>
+            </div>
+
+            <!-- Input agregar nuevo nombre -->
+            <div class="mb-4">
+                <div class="flex gap-2">
+                    <input 
+                        type="text" 
+                        id="lateParticipantInput" 
+                        placeholder="Nombre del nuevo participante..." 
+                        maxlength="28"
+                        class="flex-grow px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition font-medium"
+                    >
+                    <button 
+                        type="button" 
+                        onclick="app.addLateParticipantToQueue()" 
+                        class="px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-sm font-semibold transition shrink-0"
+                    >
+                        Agregar +
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista de nuevos a sumar -->
+            <div class="mb-5">
+                <p class="text-xs font-semibold text-stone-500 mb-2">
+                    Nuevos participantes a incorporar (<span id="lateQueueCount">0</span>):
+                </p>
+                <div id="lateEmptyMsg" class="text-center py-4 px-3 rounded-xl border border-dashed border-stone-200 bg-stone-50/60 text-xs text-stone-400">
+                    Todavía no cargaste nombres nuevos arriba.
+                </div>
+                <ul id="lateQueueList" class="flex flex-wrap gap-2 max-h-28 overflow-y-auto hidden"></ul>
+            </div>
+
+            <!-- Opciones de actualización -->
+            <div class="space-y-2.5">
+                <button 
+                    type="button" 
+                    onclick="app.applyLateAdditions('preserve')" 
+                    class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] text-white text-left shadow-md transition"
+                >
+                    <span class="block font-display font-bold text-sm">🛡️ Sumar sin cambiarle a los demás</span>
+                    <span class="block text-[11px] text-emerald-100 mt-0.5">Mantiene los resultados de quienes ya entraron al sorteo.</span>
+                </button>
+
+                <button 
+                    type="button" 
+                    onclick="app.applyLateAdditions('reshuffle')" 
+                    class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-700 hover:to-amber-600 active:scale-[0.98] text-white text-left shadow-md transition"
+                >
+                    <span class="block font-display font-bold text-sm">🎲 Re-sortear a todo el grupo</span>
+                    <span class="block text-[11px] text-rose-100 mt-0.5">Ideal si todavía nadie miró ni compró su regalo.</span>
+                </button>
+
+                <button 
+                    type="button" 
+                    onclick="app.closeAddLateModal()" 
+                    class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium text-sm transition"
+                >
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: CONFIRMACIÓN Y PIN SECRETO DE 4 DÍGITOS          -->
+    <!-- ========================================================= -->
+    <div id="confirmModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-100 animate-bounce-in text-center">
+            <div id="confirmModalIcon" class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-3xl">
+                🔐
+            </div>
+            <h3 class="font-display text-xl font-bold text-stone-800">
+                ¡Hola, <span id="confirmNameDisplay" class="text-rose-600"></span>!
+            </h3>
+            <p id="pinInstructionText" class="text-sm text-stone-500 mt-1.5 mb-4">
+                Elegí un PIN secreto de 4 números para bloquear tu resultado:
+            </p>
+
+            <div class="mb-4">
+                <input 
+                    type="password" 
+                    inputmode="numeric" 
+                    pattern="\d*" 
+                    maxlength="4" 
+                    id="pinInput" 
+                    placeholder="••••" 
+                    autocomplete="off"
+                    class="w-full text-center tracking-[0.6em] text-2xl font-mono font-bold px-4 py-3 rounded-2xl bg-stone-50 border-2 border-stone-200 text-stone-800 placeholder-stone-300 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition"
+                >
+                <p id="pinHelperBadge" class="text-xs text-stone-400 mt-2">
+                    Nadie podrá entrar a tu nombre sin este PIN.
+                </p>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button 
+                    type="button" 
+                    id="confirmPinBtn"
+                    onclick="app.verifyPinAndStart()" 
+                    class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-700 hover:to-amber-600 active:scale-[0.98] text-white font-display font-bold text-base shadow-md shadow-rose-500/20 transition"
+                >
+                    🎰 Guardar PIN y sortear
+                </button>
+                <button 
+                    type="button" 
+                    onclick="app.closeConfirmModal()" 
+                    class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium text-sm transition"
+                >
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: MÁQUINA DE BINGO / BOLILLERO ROTATORIO           -->
+    <!-- ========================================================= -->
+    <div id="bingoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/75 backdrop-blur-md p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-stone-100 animate-bounce-in text-center">
+            <div class="mb-3">
+                <span id="bingoStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span> Girando bolillero...
+                </span>
+            </div>
+
+            <h3 class="font-display text-xl sm:text-2xl font-bold text-stone-800 mb-1">
+                <span id="bingoGiverName" class="text-rose-600"></span>, te tocó regalarle a:
+            </h3>
+            <p class="text-xs text-stone-400 mb-4">Observá cómo giran todos los nombres...</p>
+
+            <!-- Ventana del Bolillero -->
+            <div class="bingo-window rounded-2xl border-4 border-stone-800 mb-5">
+                <div class="bingo-highlight"></div>
+                <div id="bingoReel" class="flex flex-col">
+                    <!-- Nombres rotatorios -->
+                </div>
+            </div>
+
+            <!-- Caja de Resultado Final -->
+            <div id="resultRevealBox" class="hidden space-y-4 animate-bounce-in">
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-amber-50 border border-emerald-200">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700 mb-1">
+                        🎉 Tu amigo invisible es
+                    </p>
+                    <p id="finalTargetName" class="font-display text-3xl font-bold text-stone-900"></p>
+                    <p class="text-xs text-stone-500 mt-1.5">🤫 ¡Guardalo en secreto hasta el día del regalo!</p>
+                </div>
+
+                <button 
+                    type="button" 
+                    onclick="app.downloadResultImage()" 
+                    class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] text-white font-display font-semibold text-base shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2"
+                >
+                    <span>📸 Guardar foto del resultado</span>
+                </button>
+
+                <button 
+                    type="button" 
+                    onclick="app.hideResultAndClose()" 
+                    class="w-full py-3.5 px-5 rounded-2xl bg-stone-800 hover:bg-stone-900 active:scale-[0.98] text-white font-display font-semibold text-base shadow-md transition flex items-center justify-center gap-2"
+                >
+                    <span>🙈 Listo, ocultar resultado</span>
+                </button>
+            </div>
+
+            <!-- Mensaje mientras gira -->
+            <div id="spinningHintBox" class="py-2">
+                <p class="text-sm text-stone-400 italic">¡Suerte! El bolillero está eligiendo tu amigo invisible...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pie de página -->
+    <footer class="w-full max-w-2xl mx-auto px-4 py-4 text-center text-xs text-stone-400">
+        Hecho con ❤️ para organizar regalos sin spoilers • 100% privado en tu navegador
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- LÓGICA DE LA APLICACIÓN (JAVASCRIPT)                      -->
+    <!-- ========================================================= -->
+    <script>
+        /**
+         * Gestor de Audio Desactivado (Stub silencioso)
+         */
+        const soundManager = {
+            init() {},
+            toggle() {},
+            playTick() {},
+            playWin() {}
+        };
+
+        /**
+         * Utilidades de Codificación Base64 Segura para UTF-8
+         */
+        const CryptoCodec = {
+            encode(obj) {
+                const jsonStr = JSON.stringify(obj);
+                const bytes = new TextEncoder().encode(jsonStr);
+                let binary = '';
+                for (let i = 0; i < bytes.byteLength; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            },
+            decode(base64Url) {
+                try {
+                    let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                    while (base64.length % 4) {
+                        base64 += '=';
+                    }
+                    const binary = atob(base64);
+                    const bytes = new Uint8Array(binary.length);
+                    for (let i = 0; i < binary.length; i++) {
+                        bytes[i] = binary.charCodeAt(i);
+                    }
+                    const jsonStr = new TextDecoder().decode(bytes);
+                    return JSON.parse(jsonStr);
+                } catch (e) {
+                    console.error('Error decodificando datos del sorteo:', e);
+                    return null;
+                }
+            }
+        };
+
+        /**
+         * Controlador Principal de la Aplicación Amigo Invisible
+         */
+        const app = {
+            state: {
+                eventName: '',
+                participants: [],
+                lateQueue: [],
+                drawData: null,
+                selectedGiverIndex: null,
+                isSpinning: false,
+                animationFrameId: null
+            },
+
+            STORAGE_KEY: 'amigo_invisible_backup_v1',
+
+            init() {
+                document.getElementById('participantInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.addParticipant();
+                    }
+                });
+
+                document.getElementById('lateParticipantInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.addLateParticipantToQueue();
+                    }
+                });
+
+                document.getElementById('eventNameInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        document.getElementById('participantInput').focus();
+                    }
+                });
+
+                document.getElementById('pinInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.verifyPinAndStart();
+                    }
+                });
+
+                document.getElementById('pinInput').addEventListener('input', (e) => {
+                    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+                });
+
+                document.getElementById('organizerPinInput').addEventListener('input', (e) => {
+                    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+                });
+
+                document.getElementById('verifyOrgPinInput').addEventListener('input', (e) => {
+                    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+                });
+
+                document.getElementById('verifyOrgPinInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.verifyOrgPinAndOpenAddModal();
+                    }
+                });
+
+                window.addEventListener('hashchange', () => this.routeFromUrl());
+                this.routeFromUrl();
+            },
+
+            routeFromUrl() {
+                const hash = window.location.hash;
+
+                if (hash && hash.includes('data=')) {
+                    const params = new URLSearchParams(hash.substring(1));
+                    const encodedData = params.get('data');
+
+                    const decoded = CryptoCodec.decode(encodedData);
+                    if (decoded && decoded.title && Array.isArray(decoded.names) && Array.isArray(decoded.pairs)) {
+                        this.state.drawData = decoded;
+                        this.renderParticipantsBoard();
+                        this.switchView('viewParticipants');
+                        return;
+                    } else {
+                        this.showToast('El enlace del sorteo parece estar incompleto o dañado.', 'error');
+                    }
+                }
+
+                this.checkLocalStorageBackup();
+                this.switchView('viewSetup');
+            },
+
+            switchView(viewId) {
+                ['viewSetup', 'viewShare', 'viewParticipants'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (id === viewId) {
+                        el.classList.remove('hidden');
+                    } else {
+                        el.classList.add('hidden');
+                    }
+                });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
+            goHomeIfOrganizer() {
+                if (!window.location.hash.includes('data=')) {
+                    this.switchView('viewSetup');
+                }
+            },
+
+            /**
+             * PASO 1: Agregar / Eliminar Participantes y Generar Sorteo
+             */
+            addParticipant() {
+                const input = document.getElementById('participantInput');
+                const rawName = input.value.trim();
+
+                if (!rawName) {
+                    this.showToast('Escribí el nombre de un participante primero.', 'error');
+                    input.focus();
+                    return;
+                }
+
+                const normalized = rawName.toLowerCase();
+                if (this.state.participants.some(p => p.toLowerCase() === normalized)) {
+                    this.showToast(`"${rawName}" ya está en la lista.`, 'error');
+                    input.select();
+                    return;
+                }
+
+                this.state.participants.push(rawName);
+                input.value = '';
+                input.focus();
+                this.renderParticipantsList();
+                soundManager.playTick(540);
+            },
+
+            removeParticipant(index) {
+                this.state.participants.splice(index, 1);
+                this.renderParticipantsList();
+                soundManager.playTick(320);
+            },
+
+            renderParticipantsList() {
+                const listEl = document.getElementById('participantsList');
+                const emptyEl = document.getElementById('emptyParticipantsMsg');
+                const badgeEl = document.getElementById('participantCountBadge');
+
+                badgeEl.textContent = this.state.participants.length;
+
+                if (this.state.participants.length === 0) {
+                    emptyEl.classList.remove('hidden');
+                    listEl.classList.add('hidden');
+                    listEl.innerHTML = '';
+                    return;
+                }
+
+                emptyEl.classList.add('hidden');
+                listEl.classList.remove('hidden');
+
+                listEl.innerHTML = this.state.participants.map((name, idx) => `
+                    <li class="flex items-center justify-between bg-stone-50 border border-stone-200/80 rounded-xl px-3.5 py-2.5 text-sm font-medium text-stone-700 animate-bounce-in">
+                        <span class="truncate pr-2">🎁 ${this.escapeHtml(name)}</span>
+                        <button 
+                            type="button" 
+                            onclick="app.removeParticipant(${idx})" 
+                            class="text-stone-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition shrink-0"
+                            title="Quitar participante"
+                        >
+                            ✕
+                        </button>
+                    </li>
+                `).join('');
+            },
+
+            generateDerangement(count) {
+                const indices = Array.from({ length: count }, (_, i) => i);
+                let valid = false;
+
+                while (!valid) {
+                    for (let i = count - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [indices[i], indices[j]] = [indices[j], indices[i]];
+                    }
+                    valid = indices.every((target, giver) => target !== giver);
+                }
+                return indices;
+            },
+
+            generateRandomOrgPin() {
+                const pin = Math.floor(1000 + Math.random() * 9000).toString();
+                const input = document.getElementById('organizerPinInput');
+                input.type = 'text';
+                input.value = pin;
+                this.showToast(`PIN generado: ${pin} (¡Anotalo para recordar!)`, 'info');
+            },
+
+            generateDraw() {
+                const eventName = document.getElementById('eventNameInput').value.trim();
+                const orgPin = document.getElementById('organizerPinInput').value.trim();
+
+                if (!eventName) {
+                    this.showToast('Ingresá el nombre del festejo antes de sortear.', 'error');
+                    document.getElementById('eventNameInput').focus();
+                    return;
+                }
+
+                if (!/^\d{4}$/.test(orgPin)) {
+                    this.showToast('Creá un PIN de Organizador de 4 números para proteger el sorteo.', 'error');
+                    document.getElementById('organizerPinInput').focus();
+                    return;
+                }
+
+                if (this.state.participants.length < 3) {
+                    this.showToast('Necesitás agregar al menos 3 participantes.', 'error');
+                    document.getElementById('participantInput').focus();
+                    return;
+                }
+
+                const pairs = this.generateDerangement(this.state.participants.length);
+                const drawData = {
+                    title: eventName,
+                    names: [...this.state.participants],
+                    pairs: pairs,
+                    orgPin: orgPin
+                };
+
+                this.state.drawData = drawData;
+
+                try {
+                    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(drawData));
+                } catch (e) {}
+
+                soundManager.playWin();
+                this.renderShareView();
+                this.switchView('viewShare');
+            },
+
+            checkLocalStorageBackup() {
+                try {
+                    const saved = localStorage.getItem(this.STORAGE_KEY);
+                    const box = document.getElementById('restorePreviousBox');
+                    if (saved) {
+                        box.classList.remove('hidden');
+                    } else {
+                        box.classList.add('hidden');
+                    }
+                } catch (e) {}
+            },
+
+            restoreFromLocal() {
+                try {
+                    const saved = localStorage.getItem(this.STORAGE_KEY);
+                    if (saved) {
+                        this.state.drawData = JSON.parse(saved);
+                        this.renderShareView();
+                        this.switchView('viewShare');
+                    }
+                } catch (e) {
+                    this.showToast('No se pudo recuperar el sorteo anterior.', 'error');
+                }
+            },
+
+            /**
+             * PASO 2: Vista de Compartir Link Único
+             */
+            getGeneralShareUrl() {
+                const encoded = CryptoCodec.encode(this.state.drawData);
+                const baseUrl = window.location.href.split('#')[0];
+                return `${baseUrl}#data=${encoded}`;
+            },
+
+            renderShareView() {
+                const data = this.state.drawData;
+                if (!data) return;
+
+                document.getElementById('shareEventTitle').textContent = data.title;
+                document.getElementById('shareCountInfo').textContent = `${data.names.length} participantes`;
+                document.getElementById('generalLinkInput').value = this.getGeneralShareUrl();
+            },
+
+            copyGeneralLink() {
+                const url = this.getGeneralShareUrl();
+                this.copyTextToClipboard(url, '¡Link general copiado al portapapeles!');
+            },
+
+            shareWhatsAppGeneral() {
+                const url = this.getGeneralShareUrl();
+                const text = `🎁 *Amigo Invisible: ${this.state.drawData.title}*\n\n¡Ya hice el sorteo! Entrá al link, tocá *tu nombre*, creá tu PIN de 4 números y girá el bolillero para descubrir a quién le hacés un regalo:\n\n${url}`;
+                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+            },
+
+            enterParticipantMode() {
+                const encoded = CryptoCodec.encode(this.state.drawData);
+                window.location.hash = `data=${encoded}`;
+            },
+
+            resetToSetup() {
+                if (window.location.hash) {
+                    window.location.hash = '';
+                }
+                try {
+                    const cleanUrl = window.location.href.split('#')[0];
+                    window.history.replaceState(null, '', cleanUrl);
+                } catch (e) {
+                    // Ignorar en entornos sandbox/blob donde replaceState está restringido
+                }
+                this.state.drawData = null;
+                this.checkLocalStorageBackup();
+                this.switchView('viewSetup');
+            },
+
+            /**
+             * MODAL: Sumar participantes después de realizado el sorteo (Protegido por PIN de Organizador)
+             */
+            requestAddLateAuth() {
+                if (!this.state.drawData) return;
+                // Si el sorteo es de una versión anterior sin orgPin, abre directo
+                if (!this.state.drawData.orgPin) {
+                    this.openAddLateModal();
+                    return;
+                }
+                const input = document.getElementById('verifyOrgPinInput');
+                input.value = '';
+                const modal = document.getElementById('orgPinModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => input.focus(), 100);
+            },
+
+            closeOrgPinModal() {
+                const modal = document.getElementById('orgPinModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            verifyOrgPinAndOpenAddModal() {
+                const enteredPin = document.getElementById('verifyOrgPinInput').value.trim();
+                if (enteredPin !== this.state.drawData.orgPin) {
+                    this.showToast('❌ PIN de organizador incorrecto.', 'error');
+                    document.getElementById('verifyOrgPinInput').value = '';
+                    document.getElementById('verifyOrgPinInput').focus();
+                    return;
+                }
+                this.closeOrgPinModal();
+                this.openAddLateModal();
+            },
+
+            openAddLateModal() {
+                if (!this.state.drawData) return;
+                this.state.lateQueue = [];
+                document.getElementById('lateParticipantInput').value = '';
+                this.renderLateQueue();
+
+                const modal = document.getElementById('addLateModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => document.getElementById('lateParticipantInput').focus(), 100);
+            },
+
+            closeAddLateModal() {
+                const modal = document.getElementById('addLateModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            addLateParticipantToQueue() {
+                const input = document.getElementById('lateParticipantInput');
+                const rawName = input.value.trim();
+
+                if (!rawName) {
+                    this.showToast('Escribí el nombre del nuevo participante.', 'error');
+                    input.focus();
+                    return;
+                }
+
+                const normalized = rawName.toLowerCase();
+                const existsInCurrent = this.state.drawData.names.some(n => n.toLowerCase() === normalized);
+                const existsInQueue = this.state.lateQueue.some(n => n.toLowerCase() === normalized);
+
+                if (existsInCurrent || existsInQueue) {
+                    this.showToast(`"${rawName}" ya está en el sorteo.`, 'error');
+                    input.select();
+                    return;
+                }
+
+                this.state.lateQueue.push(rawName);
+                input.value = '';
+                input.focus();
+                this.renderLateQueue();
+            },
+
+            removeFromLateQueue(idx) {
+                this.state.lateQueue.splice(idx, 1);
+                this.renderLateQueue();
+            },
+
+            renderLateQueue() {
+                const countEl = document.getElementById('lateQueueCount');
+                const emptyEl = document.getElementById('lateEmptyMsg');
+                const listEl = document.getElementById('lateQueueList');
+
+                countEl.textContent = this.state.lateQueue.length;
+
+                if (this.state.lateQueue.length === 0) {
+                    emptyEl.classList.remove('hidden');
+                    listEl.classList.add('hidden');
+                    listEl.innerHTML = '';
+                    return;
+                }
+
+                emptyEl.classList.add('hidden');
+                listEl.classList.remove('hidden');
+
+                listEl.innerHTML = this.state.lateQueue.map((name, idx) => `
+                    <li class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
+                        <span>🎁 ${this.escapeHtml(name)}</span>
+                        <button type="button" onclick="app.removeFromLateQueue(${idx})" class="text-amber-700 hover:text-rose-600 font-bold">✕</button>
+                    </li>
+                `).join('');
+            },
+
+            applyLateAdditions(mode) {
+                if (this.state.lateQueue.length === 0) {
+                    this.showToast('Agregá al menos un participante nuevo primero.', 'error');
+                    document.getElementById('lateParticipantInput').focus();
+                    return;
+                }
+
+                const oldData = this.state.drawData;
+                const oldCount = oldData.names.length;
+                const newNames = [...oldData.names, ...this.state.lateQueue];
+                const newCount = newNames.length;
+                let newPairs = [];
+                let noticeMessage = '';
+
+                if (mode === 'reshuffle') {
+                    newPairs = this.generateDerangement(newCount);
+                    noticeMessage = '🎲 ¡Sorteo re-hecho con todo el grupo! Compartí el nuevo link.';
+                } else {
+                    // Preservar asignaciones existentes
+                    newPairs = [...oldData.pairs];
+                    const addedCount = this.state.lateQueue.length;
+
+                    if (addedCount >= 2) {
+                        // Mini-desarreglo exclusivo entre los recién llegados
+                        const subDerangement = this.generateDerangement(addedCount);
+                        for (let i = 0; i < addedCount; i++) {
+                            newPairs.push(oldCount + subDerangement[i]);
+                        }
+                        noticeMessage = '🛡️ ¡Nuevos sumados sin cambiar a los demás! Compartí el link actualizado.';
+                    } else {
+                        // 1 sola persona nueva: se inserta en el ciclo eligiendo 1 participante al azar
+                        const chosenGiverIdx = Math.floor(Math.random() * oldCount);
+                        const previousTargetIdx = newPairs[chosenGiverIdx];
+                        const newcomerIdx = oldCount;
+
+                        newPairs[chosenGiverIdx] = newcomerIdx;
+                        newPairs.push(previousTargetIdx);
+
+                        const chosenName = oldData.names[chosenGiverIdx];
+                        noticeMessage = `🛡️ ¡Listo! Solo ${chosenName} debe volver a revisar porque recibió un cambio.`;
+                    }
+                }
+
+                const updatedData = {
+                    title: oldData.title,
+                    names: newNames,
+                    pairs: newPairs,
+                    orgPin: oldData.orgPin
+                };
+
+                this.state.drawData = updatedData;
+                this.state.lateQueue = [];
+
+                try {
+                    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedData));
+                } catch (e) {}
+
+                this.closeAddLateModal();
+                this.renderShareView();
+                this.switchView('viewShare');
+                this.showToast(noticeMessage, 'success');
+            },
+
+            copyTextToClipboard(text, successMsg) {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = text;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                try {
+                    document.execCommand('copy');
+                    this.showToast(successMsg, 'success');
+                } catch (err) {
+                    this.showToast('No se pudo copiar automáticamente. Copialo manualmente.', 'error');
+                }
+                document.body.removeChild(tempInput);
+            },
+
+            /**
+             * PASO 3: Tablero de Participantes con PIN Secreto de 4 Dígitos
+             */
+            getDrawFingerprint() {
+                const data = this.state.drawData;
+                if (!data) return 'default';
+                return btoa(encodeURIComponent(`${data.title}_${data.names.join('|')}`)).slice(0, 16);
+            },
+
+            getSavedPin(index) {
+                try {
+                    const key = `ai_pin_${this.getDrawFingerprint()}_${index}`;
+                    return localStorage.getItem(key);
+                } catch (e) {
+                    return null;
+                }
+            },
+
+            savePin(index, pin) {
+                try {
+                    const key = `ai_pin_${this.getDrawFingerprint()}_${index}`;
+                    localStorage.setItem(key, pin);
+                } catch (e) {}
+            },
+
+            renderParticipantsBoard() {
+                const data = this.state.drawData;
+                if (!data) return;
+
+                document.getElementById('boardEventTitle').textContent = data.title;
+                const grid = document.getElementById('participantsGrid');
+
+                const badgeColors = [
+                    'from-rose-500 to-pink-600',
+                    'from-amber-500 to-orange-600',
+                    'from-emerald-500 to-teal-600',
+                    'from-indigo-500 to-blue-600',
+                    'from-purple-500 to-fuchsia-600',
+                    'from-red-500 to-rose-600'
+                ];
+
+                grid.innerHTML = data.names.map((name, idx) => {
+                    const colorClass = badgeColors[idx % badgeColors.length];
+                    const initial = name.charAt(0).toUpperCase();
+                    const hasPin = !!this.getSavedPin(idx);
+
+                    return `
+                        <button 
+                            type="button" 
+                            onclick="app.openConfirmModal(${idx})"
+                            class="group relative bg-white hover:bg-amber-50/60 border-2 ${hasPin ? 'border-emerald-200 bg-emerald-50/20' : 'border-stone-100'} hover:border-amber-400 rounded-2xl p-4 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 flex flex-col items-center text-center gap-2.5"
+                        >
+                            ${hasPin ? `<span class="absolute top-2.5 right-2.5 text-xs" title="Protegido con PIN">🔒</span>` : ''}
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br ${colorClass} text-white font-display font-bold text-xl flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
+                                ${this.escapeHtml(initial)}
+                            </div>
+                            <span class="font-display font-semibold text-stone-800 text-base sm:text-lg leading-tight break-words w-full">
+                                ${this.escapeHtml(name)}
+                            </span>
+                            <span class="text-[11px] font-medium ${hasPin ? 'text-emerald-700' : 'text-stone-400 group-hover:text-amber-700'} transition">
+                                ${hasPin ? 'Ingresar PIN 🔑' : 'Crear PIN y ver 🎰'}
+                            </span>
+                        </button>
+                    `;
+                }).join('');
+            },
+
+            openConfirmModal(index) {
+                this.state.selectedGiverIndex = index;
+                const data = this.state.drawData;
+                const giverName = data.names[index];
+                const existingPin = this.getSavedPin(index);
+
+                document.getElementById('confirmNameDisplay').textContent = giverName;
+                const pinInput = document.getElementById('pinInput');
+                const instructionEl = document.getElementById('pinInstructionText');
+                const helperEl = document.getElementById('pinHelperBadge');
+                const btnEl = document.getElementById('confirmPinBtn');
+                const iconEl = document.getElementById('confirmModalIcon');
+
+                pinInput.value = '';
+
+                if (existingPin) {
+                    iconEl.textContent = '🔒';
+                    instructionEl.textContent = `Este perfil ya está protegido. Ingresá el PIN de 4 dígitos que creaste para ver tu resultado:`;
+                    helperEl.textContent = 'Si no sos ' + giverName + ', tocá Cancelar.';
+                    btnEl.textContent = '🔓 Desbloquear y ver';
+                } else {
+                    iconEl.textContent = '🔐';
+                    instructionEl.textContent = `Elegí un PIN secreto de 4 números para bloquear tu resultado:`;
+                    helperEl.textContent = 'Nadie podrá entrar a tu nombre sin este PIN.';
+                    btnEl.textContent = '🎰 Guardar PIN y sortear';
+                }
+
+                const modal = document.getElementById('confirmModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => pinInput.focus(), 100);
+            },
+
+            verifyPinAndStart() {
+                const index = this.state.selectedGiverIndex;
+                const pinValue = document.getElementById('pinInput').value.trim();
+
+                if (!/^\d{4}$/.test(pinValue)) {
+                    this.showToast('Ingresá un PIN numérico de exactamente 4 dígitos.', 'error');
+                    document.getElementById('pinInput').focus();
+                    return;
+                }
+
+                const existingPin = this.getSavedPin(index);
+                if (existingPin) {
+                    if (pinValue !== existingPin) {
+                        this.showToast('❌ PIN incorrecto. Solo ' + this.state.drawData.names[index] + ' puede abrir este resultado.', 'error');
+                        document.getElementById('pinInput').value = '';
+                        document.getElementById('pinInput').focus();
+                        soundManager.playTick(200);
+                        return;
+                    }
+                } else {
+                    this.savePin(index, pinValue);
+                    this.renderParticipantsBoard();
+                }
+
+                this.startBingoReveal();
+            },
+
+            closeConfirmModal() {
+                const modal = document.getElementById('confirmModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            /**
+             * PASO 4: Animación de Máquina de Bingo / Ruleta Vertical
+             */
+            startBingoReveal() {
+                this.closeConfirmModal();
+                soundManager.init();
+
+                const data = this.state.drawData;
+                const giverIdx = this.state.selectedGiverIndex;
+                const targetIdx = data.pairs[giverIdx];
+
+                const giverName = data.names[giverIdx];
+                const targetName = data.names[targetIdx];
+
+                document.getElementById('bingoGiverName').textContent = giverName;
+                document.getElementById('finalTargetName').textContent = targetName;
+                document.getElementById('resultRevealBox').classList.add('hidden');
+                document.getElementById('spinningHintBox').classList.remove('hidden');
+                
+                const statusBadge = document.getElementById('bingoStatusBadge');
+                statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span> Girando bolillero...`;
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wider';
+
+                const bingoModal = document.getElementById('bingoModal');
+                bingoModal.classList.remove('hidden');
+                bingoModal.classList.add('flex');
+
+                const candidateNames = data.names.filter((_, idx) => idx !== giverIdx);
+                const totalItems = 38;
+                const winningSlotIndex = totalItems - 2;
+                const reelSequence = [];
+
+                for (let i = 0; i < totalItems; i++) {
+                    if (i === winningSlotIndex) {
+                        reelSequence.push(targetName);
+                    } else {
+                        let randomName;
+                        do {
+                            randomName = candidateNames[Math.floor(Math.random() * candidateNames.length)];
+                        } while (i > 0 && randomName === reelSequence[i - 1] && candidateNames.length > 1);
+                        reelSequence.push(randomName);
+                    }
+                }
+
+                // Renderizar todos los items con estilo idéntico e ícono de regalo
+                const reelEl = document.getElementById('bingoReel');
+                reelEl.innerHTML = reelSequence.map((name, i) => `
+                    <div class="bingo-item" data-reel-index="${i}">
+                        🎁 ${this.escapeHtml(name)}
+                    </div>
+                `).join('');
+
+                const itemHeight = 70;
+                const targetTranslateY = -((winningSlotIndex - 1) * itemHeight);
+                const duration = 4200;
+                const startTime = performance.now();
+
+                let lastTickIndex = -1;
+                this.state.isSpinning = true;
+
+                const animateReel = (currentTime) => {
+                    const elapsed = currentTime - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const easeOut = 1 - Math.pow(1 - progress, 4);
+
+                    const currentY = targetTranslateY * easeOut;
+                    reelEl.style.transform = `translate3d(0, ${currentY}px, 0)`;
+
+                    const currentItemIndex = Math.floor(Math.abs(currentY) / itemHeight);
+                    if (currentItemIndex !== lastTickIndex) {
+                        lastTickIndex = currentItemIndex;
+                        const pitch = 340 + (progress * 260);
+                        soundManager.playTick(pitch);
+                    }
+
+                    if (progress < 1) {
+                        this.state.animationFrameId = requestAnimationFrame(animateReel);
+                    } else {
+                        this.state.isSpinning = false;
+                        const winnerEl = reelEl.querySelector(`[data-reel-index="${winningSlotIndex}"]`);
+                        if (winnerEl) {
+                            winnerEl.classList.add('is-winner');
+                        }
+                        this.onBingoComplete();
+                    }
+                };
+
+                reelEl.style.transform = 'translate3d(0, 0px, 0)';
+                this.state.animationFrameId = requestAnimationFrame(animateReel);
+            },
+
+            onBingoComplete() {
+                soundManager.playWin();
+
+                const statusBadge = document.getElementById('bingoStatusBadge');
+                statusBadge.innerHTML = `✨ ¡Tenemos resultado!`;
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider';
+
+                document.getElementById('spinningHintBox').classList.add('hidden');
+                document.getElementById('resultRevealBox').classList.remove('hidden');
+
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 85,
+                        spread: 70,
+                        origin: { y: 0.6 },
+                        colors: ['#E11D48', '#F59E0B', '#10B981', '#FDE68A']
+                    });
+                }
+            },
+
+            hideResultAndClose() {
+                if (this.state.animationFrameId) {
+                    cancelAnimationFrame(this.state.animationFrameId);
+                }
+                this.state.isSpinning = false;
+                this.state.selectedGiverIndex = null;
+
+                const bingoModal = document.getElementById('bingoModal');
+                if (bingoModal) {
+                    bingoModal.classList.add('hidden');
+                    bingoModal.classList.remove('flex');
+                }
+            },
+
+            /**
+             * Genera y descarga una imagen PNG personalizada con el resultado del sorteo
+             */
+            downloadResultImage() {
+                const data = this.state.drawData;
+                const giverName = document.getElementById('bingoGiverName').textContent.trim();
+                const targetName = document.getElementById('finalTargetName').textContent.trim();
+                const eventTitle = (data && data.title) ? data.title : 'Amigo Invisible';
+
+                if (!targetName) {
+                    this.showToast('No hay un resultado listo para guardar.', 'error');
+                    return;
+                }
+
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 1080;
+                    canvas.height = 1080;
+                    const ctx = canvas.getContext('2d');
+
+                    // Fondo festivo cálido con degradado suave
+                    const bgGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                    bgGrad.addColorStop(0, '#FFFBF7');
+                    bgGrad.addColorStop(0.5, '#FFF1F2');
+                    bgGrad.addColorStop(1, '#FEF3C7');
+                    ctx.fillStyle = bgGrad;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // Marco decorativo redondeado
+                    const pad = 64;
+                    const boxW = canvas.width - pad * 2;
+                    const boxH = canvas.height - pad * 2;
+                    const radius = 56;
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.roundRect(pad, pad, boxW, boxH, radius);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fill();
+                    ctx.lineWidth = 6;
+                    ctx.strokeStyle = '#FDE68A';
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Encabezado del evento
+                    ctx.fillStyle = '#E11D48';
+                    ctx.font = 'bold 34px "Fredoka", "Inter", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🎁 AMIGO INVISIBLE', canvas.width / 2, 185);
+
+                    ctx.fillStyle = '#57534E';
+                    ctx.font = '600 32px "Inter", sans-serif';
+                    const safeEvent = eventTitle.length > 36 ? eventTitle.slice(0, 34) + '…' : eventTitle;
+                    ctx.fillText(safeEvent, canvas.width / 2, 240);
+
+                    // Línea divisoria sutil
+                    ctx.strokeStyle = '#F5F5F4';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(180, 290);
+                    ctx.lineTo(canvas.width - 180, 290);
+                    ctx.stroke();
+
+                    // Quién regala
+                    ctx.fillStyle = '#78716C';
+                    ctx.font = '500 30px "Inter", sans-serif';
+                    ctx.fillText(`Hola ${giverName}, te tocó regalarle a:`, canvas.width / 2, 385);
+
+                    // Recuadro destacado para el nombre sorteado
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.roundRect(130, 440, canvas.width - 260, 250, 36);
+                    ctx.fillStyle = '#ECFDF5';
+                    ctx.fill();
+                    ctx.lineWidth = 4;
+                    ctx.strokeStyle = '#34D399';
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Nombre del amigo invisible
+                    ctx.fillStyle = '#1C1917';
+                    const fontSize = targetName.length > 16 ? 64 : 82;
+                    ctx.font = `bold ${fontSize}px "Fredoka", "Inter", sans-serif`;
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(targetName, canvas.width / 2, 565);
+                    ctx.textBaseline = 'alphabetic';
+
+                    // Recordatorio secreto
+                    ctx.fillStyle = '#059669';
+                    ctx.font = '600 28px "Inter", sans-serif';
+                    ctx.fillText('🤫 ¡Guardalo en secreto hasta el día del regalo!', canvas.width / 2, 775);
+
+                    // Pie de tarjeta
+                    ctx.fillStyle = '#A8A29E';
+                    ctx.font = '500 24px "Inter", sans-serif';
+                    ctx.fillText('Generado con Amigo Invisible', canvas.width / 2, 915);
+
+                    // Disparar descarga del PNG
+                    const dataUrl = canvas.toDataURL('image/png');
+                    const link = document.createElement('a');
+                    const cleanSlug = `${giverName}-${targetName}`
+                        .toLowerCase()
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '')
+                        .replace(/[^a-z0-9]+/g, '-')
+                        .replace(/^-|-$/g, '');
+
+                    link.download = `amigo-invisible-${cleanSlug || 'resultado'}.png`;
+                    link.href = dataUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    soundManager.playTick(680);
+                    this.showToast('📸 ¡Foto del resultado guardada en tu dispositivo!', 'success');
+                } catch (err) {
+                    console.error('Error al generar la imagen:', err);
+                    this.showToast('No se pudo generar la foto en este navegador.', 'error');
+                }
+            },
+
+            showToast(message, type = 'info') {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+
+                const colors = type === 'error' 
+                    ? 'bg-rose-600 text-white shadow-rose-500/30' 
+                    : type === 'success' 
+                        ? 'bg-emerald-600 text-white shadow-emerald-500/30' 
+                        : 'bg-stone-800 text-white shadow-stone-800/30';
+
+                toast.className = `${colors} px-4 py-3 rounded-2xl shadow-lg text-sm font-medium text-center animate-bounce-in pointer-events-auto`;
+                toast.textContent = message;
+
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(-10px)';
+                    toast.style.transition = 'all 0.3s ease';
+                    setTimeout(() => toast.remove(), 300);
+                }, 2800);
+            },
+
+            escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
