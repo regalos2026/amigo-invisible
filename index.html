@@ -1394,18 +1394,24 @@
                 const candidateNames = data.names.filter((_, idx) => idx !== giverIdx);
                 const totalItems = 38;
                 const winningSlotIndex = totalItems - 2;
-                const reelSequence = [];
+                const reelSequence = new Array(totalItems);
+                reelSequence[winningSlotIndex] = targetName;
 
                 for (let i = 0; i < totalItems; i++) {
-                    if (i === winningSlotIndex) {
-                        reelSequence.push(targetName);
-                    } else {
-                        let randomName;
-                        do {
-                            randomName = candidateNames[Math.floor(Math.random() * candidateNames.length)];
-                        } while (i > 0 && randomName === reelSequence[i - 1] && candidateNames.length > 1);
-                        reelSequence.push(randomName);
-                    }
+                    if (i === winningSlotIndex) continue;
+
+                    let randomName;
+                    let attempts = 0;
+                    do {
+                        randomName = candidateNames[Math.floor(Math.random() * candidateNames.length)];
+                        attempts++;
+                    } while (
+                        candidateNames.length > 1 &&
+                        attempts < 25 &&
+                        ((i > 0 && randomName === reelSequence[i - 1]) ||
+                         (i + 1 === winningSlotIndex && randomName === targetName))
+                    );
+                    reelSequence[i] = randomName;
                 }
 
                 // Renderizar todos los items con estilo idéntico e ícono de regalo
@@ -1565,6 +1571,24 @@
                     ctx.fill();
                     ctx.lineWidth = 4;
                     ctx.strokeStyle = '#34D399';
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Nombre del amigo invisible sorteado (autoajustable si es largo)
+                    ctx.fillStyle = '#1C1917';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    let targetFontSize = 68;
+                    ctx.font = `bold ${targetFontSize}px "Fredoka", "Inter", sans-serif`;
+                    const maxNameWidth = canvas.width - 330;
+                    const displayTarget = `🎁 ${targetName}`;
+                    while (ctx.measureText(displayTarget).width > maxNameWidth && targetFontSize > 36) {
+                        targetFontSize -= 4;
+                        ctx.font = `bold ${targetFontSize}px "Fredoka", "Inter", sans-serif`;
+                    }
+                    ctx.fillText(displayTarget, canvas.width / 2, 568);
+                    ctx.textBaseline = 'alphabetic';
+
                     // Recordatorio secreto y presupuesto
                     const budgetStr = this.formatBudgetRange(data);
                     if (budgetStr) {
