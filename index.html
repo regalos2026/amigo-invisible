@@ -214,61 +214,65 @@
 
                 <div class="flex gap-2 mb-3">
                     <input 
-                        type="text" 
+                        type="search" 
                         id="participantInput" 
+                        name="participant_entry_field"
                         placeholder="Escribí un nombre y presioná Enter..." 
                         maxlength="28"
                         autocomplete="off"
                         autocorrect="off"
+                        autocapitalize="words"
                         spellcheck="false"
+                        data-form-type="other"
                         data-lpignore="true"
                         class="flex-grow px-4 py-3.5 rounded-2xl bg-white border-2 border-rose-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition font-medium shadow-sm"
                     >
                     <button 
                         type="button" 
-                        onclick="app.closeOrgPinModal()" 
-                        class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium text-sm transition"
+                        onclick="app.addParticipant()" 
+                        class="px-5 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-display font-bold text-sm sm:text-base shadow-md shadow-rose-500/20 transition shrink-0"
                     >
-                        Cancelar
+                        Agregar +
                     </button>
                 </div>
+
+                <div id="emptyParticipantsMsg" class="text-center py-5 px-4 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/70 text-xs sm:text-sm text-stone-400">
+                    Todavía no agregaste participantes. Sumá al menos <strong class="text-stone-600">3 personas</strong> para armar el sorteo.
+                </div>
+
+                <ul id="participantsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 hidden"></ul>
             </div>
-        </div>
 
-        <!-- ========================================================= -->
-        <!-- MODAL 5: CONFIRMACIÓN PARA ELIMINAR SORTEO GUARDADO      -->
-        <!-- ========================================================= -->
-        <div id="deleteDrawModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/60 backdrop-blur-sm p-4">
-            <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-100 animate-bounce-in text-center">
-                <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-3xl">
-                    🗑️
-                </div>
-                <h3 class="font-display text-xl font-bold text-stone-800">¿Eliminar sorteo?</h3>
-                <p class="text-sm text-stone-500 mt-1.5 mb-5">
-                    ¿Estás seguro de que querés eliminar <strong id="deleteDrawNameDisplay" class="text-stone-800"></strong> de tus sorteos guardados?
-                </p>
-
-                <div class="flex flex-col gap-2">
-                    <button 
-                        type="button" 
-                        onclick="app.confirmDeleteSavedDraw()" 
-                        class="w-full py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-display font-bold text-base shadow-md shadow-rose-500/20 transition"
-                    >
-                        Sí, eliminar sorteo
-                    </button>
-                    <button 
-                        type="button" 
-                        onclick="app.closeDeleteDrawModal()" 
-                        class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium text-sm transition"
-                    >
-                        Cancelar
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- ========================================================= -->
-        <!-- MODAL 3: SUMAR PARTICIPANTES TARDE AL SORTEO              -->
+            <!-- PIN de Organizador (4 dígitos) -->
+            <div class="mb-6 p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <label for="organizerPinInput" class="block text-sm font-semibold text-stone-800">
+                            🛡️ PIN de organizador <span class="font-normal text-stone-500">(4 números)</span>
+                        </label>
+                        <p class="text-xs text-stone-500 mt-0.5">
+                            Te sirve por si más adelante necesitás sumar participantes tarde.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <input 
+                            type="password" 
+                            inputmode="numeric" 
+                            pattern="\d*" 
+                            maxlength="4" 
+                            id="organizerPinInput" 
+                            placeholder="••••" 
+                            autocomplete="new-password"
+                            class="w-28 text-center tracking-[0.45em] text-lg font-mono font-bold px-3 py-2.5 rounded-xl bg-white border border-amber-300 text-stone-800 placeholder-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition"
+                        >
+                        <button 
+                            type="button" 
+                            onclick="app.generateRandomOrgPin()" 
+                            class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition"
+                        >
+                            🎲 Azar
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -643,7 +647,10 @@
         TAB_DRAW_KEY: 'amigo_invisible_tab_draw_v1',
 
         init() {
-                document.getElementById('participantInput').addEventListener('keydown', (e) => {
+                const pInput = document.getElementById('participantInput');
+                pInput.value = '';
+                pInput.setAttribute('name', `p_field_${Math.random().toString(36).slice(2, 9)}`);
+                pInput.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') {
                         e.preventDefault();
                         this.addParticipant();
@@ -1152,7 +1159,9 @@
                 document.getElementById('eventNameInput').value = '';
                 document.getElementById('budgetMinInput').value = '';
                 document.getElementById('budgetMaxInput').value = '';
-                document.getElementById('participantInput').value = '';
+                const pInput = document.getElementById('participantInput');
+                pInput.value = '';
+                pInput.setAttribute('name', `p_field_${Math.random().toString(36).slice(2, 9)}`);
                 const orgPinInput = document.getElementById('organizerPinInput');
                 orgPinInput.value = '';
                 orgPinInput.type = 'password';
