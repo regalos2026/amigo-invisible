@@ -1574,17 +1574,38 @@
                     ctx.stroke();
                     ctx.restore();
 
-                    // Nombre del amigo invisible sorteado (autoajustable si es largo)
-                    ctx.fillStyle = '#1C1917';
+                    // Subtítulo interno del recuadro
+                    ctx.fillStyle = '#047857';
+                    ctx.font = 'bold 24px Arial, Helvetica, sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    let targetFontSize = 68;
-                    ctx.font = `bold ${targetFontSize}px "Fredoka", "Inter", sans-serif`;
-                    const maxNameWidth = canvas.width - 330;
-                    const displayTarget = `🎁 ${targetName}`;
-                    while (ctx.measureText(displayTarget).width > maxNameWidth && targetFontSize > 36) {
+                    ctx.fillText('TU AMIGO INVISIBLE ES:', canvas.width / 2, 505);
+
+                    // Nombre del amigo invisible sorteado (fuente estándar 100% compatible)
+                    ctx.fillStyle = '#111827';
+                    ctx.textAlign = 'center';
+                    let targetFontSize = 72;
+                    ctx.font = `bold ${targetFontSize}px Arial, Helvetica, sans-serif`;
+                    const maxNameWidth = canvas.width - 320;
+                    while (ctx.measureText(targetName).width > maxNameWidth && targetFontSize > 34) {
                         targetFontSize -= 4;
-                        ctx.font = `bold ${targetFontSize}px "Fredoka", "Inter", sans-serif`;
+                        ctx.font = `bold ${targetFontSize}px Arial, Helvetica, sans-serif`;
+                    }
+                    ctx.fillText(targetName, canvas.width / 2, 605);
+
+                    // Recordatorio secreto y presupuesto
+                    const budgetStr = this.formatBudgetRange(data);
+                    if (budgetStr) {
+                        ctx.fillStyle = '#B45309';
+                        ctx.font = 'bold 28px Arial, Helvetica, sans-serif';
+                        ctx.fillText(`Valor del regalo: ${budgetStr}`, canvas.width / 2, 760);
+
+                        ctx.fillStyle = '#059669';
+                        ctx.font = 'bold 25px Arial, Helvetica, sans-serif';
+                        ctx.fillText('¡Guardalo en secreto hasta el día del regalo!', canvas.width / 2, 815);
+                    } else {
+                        ctx.fillStyle = '#059669';
+                        ctx.font = 'bold 28px Arial, Helvetica, sans-serif';
+                        ctx.fillText('¡Guardalo en secreto hasta el día del regalo!', canvas.width / 2, 775);
                     }
                     ctx.fillText(displayTarget, canvas.width / 2, 568);
                     ctx.textBaseline = 'alphabetic';
