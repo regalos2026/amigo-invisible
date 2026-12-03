@@ -1025,6 +1025,19 @@
                     // Ignorar en entornos sandbox/blob donde replaceState está restringido
                 }
                 this.state.drawData = null;
+                this.state.participants = [];
+                this.state.lateQueue = [];
+                this.state.selectedGiverIndex = null;
+
+                document.getElementById('eventNameInput').value = '';
+                document.getElementById('budgetMinInput').value = '';
+                document.getElementById('budgetMaxInput').value = '';
+                document.getElementById('participantInput').value = '';
+                const orgPinInput = document.getElementById('organizerPinInput');
+                orgPinInput.value = '';
+                orgPinInput.type = 'password';
+                this.renderParticipantsList();
+
                 document.title = 'Amigo Invisible';
                 this.checkLocalStorageBackup();
                 this.switchView('viewSetup');
