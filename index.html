@@ -630,14 +630,15 @@
                 drawData: null,
                 pendingDeleteDrawId: null,
                 selectedGiverIndex: null,
-                isSpinning: false,
-                animationFrameId: null
-            },
+            isSpinning: false,
+            animationFrameId: null
+        },
 
-            STORAGE_KEY: 'amigo_invisible_backup_v1',
-            SAVED_DRAWS_KEY: 'amigo_invisible_draws_v1',
+        STORAGE_KEY: 'amigo_invisible_backup_v1',
+        SAVED_DRAWS_KEY: 'amigo_invisible_draws_v1',
+        TAB_DRAW_KEY: 'amigo_invisible_tab_draw_v1',
 
-            init() {
+        init() {
                 document.getElementById('participantInput').addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') {
                         e.preventDefault();
@@ -686,34 +687,63 @@
                 });
 
                 window.addEventListener('hashchange', () => this.routeFromUrl());
-                this.routeFromUrl();
-            },
+            this.routeFromUrl();
+        },
 
-            routeFromUrl() {
-                const hash = window.location.hash;
-
-                if (hash && hash.includes('data=')) {
-                    const params = new URLSearchParams(hash.substring(1));
-                    const encodedData = params.get('data');
-
-                    const decoded = CryptoCodec.decode(encodedData);
-                    if (decoded && decoded.title && Array.isArray(decoded.names) && Array.isArray(decoded.pairs)) {
-                        this.state.drawData = decoded;
-                        document.title = `Amigo Invisible - ${decoded.title}`;
-                        this.renderParticipantsBoard();
-                        this.switchView('viewParticipants');
-                        return;
-                    } else {
-                        this.showToast('El enlace del sorteo parece estar incompleto o dañado.', 'error');
-                    }
+        saveTabDrawState(drawData) {
+            try {
+                if (drawData) {
+                    sessionStorage.setItem(this.TAB_DRAW_KEY, JSON.stringify(drawData));
+                } else {
+                    sessionStorage.removeItem(this.TAB_DRAW_KEY);
                 }
+            } catch (e) {}
+        },
 
-                document.title = 'Amigo Invisible';
-                this.checkLocalStorageBackup();
-                this.switchView('viewSetup');
-            },
+        getTabDrawState() {
+            try {
+                const raw = sessionStorage.getItem(this.TAB_DRAW_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        },
 
-            switchView(viewId) {
+        routeFromUrl() {
+            const hash = window.location.hash;
+
+            if (hash && hash.includes('data=')) {
+                const params = new URLSearchParams(hash.substring(1));
+                const encodedData = params.get('data');
+
+                const decoded = CryptoCodec.decode(encodedData);
+                if (decoded && decoded.title && Array.isArray(decoded.names) && Array.isArray(decoded.pairs)) {
+                    this.state.drawData = decoded;
+                    this.saveTabDrawState(decoded);
+                    document.title = `Amigo Invisible - ${decoded.title}`;
+                    this.renderParticipantsBoard();
+                    this.switchView('viewParticipants');
+                    return;
+                } else {
+                    this.showToast('El enlace del sorteo parece estar incompleto o dañado.', 'error');
+                }
+            }
+
+            const tabDraw = this.getTabDrawState();
+            if (tabDraw && tabDraw.title && Array.isArray(tabDraw.names) && Array.isArray(tabDraw.pairs)) {
+                this.state.drawData = tabDraw;
+                document.title = `Amigo Invisible - ${tabDraw.title}`;
+                this.renderShareView();
+                this.switchView('viewShare');
+                return;
+            }
+
+            document.title = 'Amigo Invisible';
+            this.checkLocalStorageBackup();
+            this.switchView('viewSetup');
+        },
+
+        switchView(viewId) {
                 ['viewSetup', 'viewShare', 'viewParticipants'].forEach(id => {
                     const el = document.getElementById(id);
                     if (id === viewId) {
@@ -855,9 +885,10 @@
                 };
 
                 this.state.drawData = drawData;
-                document.title = `Amigo Invisible - ${eventName}`;
+            this.saveTabDrawState(drawData);
+            document.title = `Amigo Invisible - ${eventName}`;
 
-                this.saveDrawToCollection(drawData);
+            this.saveDrawToCollection(drawData);
                 try {
                     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(drawData));
                 } catch (e) {}
@@ -900,6 +931,7 @@
                     return;
                 }
                 this.state.drawData = found;
+                this.saveTabDrawState(found);
                 document.title = `Amigo Invisible - ${found.title}`;
                 this.renderShareView();
                 this.switchView('viewShare');
@@ -950,6 +982,7 @@
 
                 if (this.state.drawData && this.state.drawData.id === drawId) {
                     this.state.drawData = null;
+                    this.saveTabDrawState(null);
                 }
 
                 this.closeDeleteDrawModal();
@@ -1024,6 +1057,7 @@
                     if (saved) {
                         const parsed = JSON.parse(saved);
                         this.state.drawData = parsed;
+                        this.saveTabDrawState(parsed);
                         this.saveDrawToCollection(parsed);
                         this.renderShareView();
                         this.switchView('viewShare');
@@ -1105,6 +1139,7 @@
                     // Ignorar en entornos sandbox/blob donde replaceState está restringido
                 }
                 this.state.drawData = null;
+                this.saveTabDrawState(null);
                 this.state.participants = [];
                 this.state.lateQueue = [];
                 this.state.selectedGiverIndex = null;
@@ -1278,18 +1313,19 @@
                 }
 
                 const updatedData = {
-                    title: oldData.title,
-                    names: newNames,
-                    pairs: newPairs,
-                    orgPin: oldData.orgPin,
-                    budgetMin: oldData.budgetMin || '',
-                    budgetMax: oldData.budgetMax || ''
-                };
+                title: oldData.title,
+                names: newNames,
+                pairs: newPairs,
+                orgPin: oldData.orgPin,
+                budgetMin: oldData.budgetMin || '',
+                budgetMax: oldData.budgetMax || ''
+            };
 
-                this.state.drawData = updatedData;
-                this.state.lateQueue = [];
+            this.state.drawData = updatedData;
+            this.saveTabDrawState(updatedData);
+            this.state.lateQueue = [];
 
-                this.saveDrawToCollection(updatedData);
+            this.saveDrawToCollection(updatedData);
                 try {
                     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedData));
                 } catch (e) {}
