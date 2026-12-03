@@ -259,13 +259,18 @@
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <input 
-                            type="password" 
+                            type="text" 
                             inputmode="numeric" 
                             pattern="\d*" 
                             maxlength="4" 
                             id="organizerPinInput" 
                             placeholder="••••" 
-                            autocomplete="new-password"
+                            autocomplete="off"
+                            autocorrect="off"
+                            autocapitalize="off"
+                            spellcheck="false"
+                            data-lpignore="true"
+                            style="-webkit-text-security: disc;"
                             class="w-28 text-center tracking-[0.45em] text-lg font-mono font-bold px-3 py-2.5 rounded-xl bg-white border border-amber-300 text-stone-800 placeholder-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition"
                         >
                         <button 
@@ -997,7 +1002,7 @@
             generateRandomOrgPin() {
                 const pin = Math.floor(1000 + Math.random() * 9000).toString();
                 const input = document.getElementById('organizerPinInput');
-                input.type = 'text';
+                input.style.webkitTextSecurity = 'none';
                 input.value = pin;
                 this.showToast(`PIN generado: ${pin} (¡Anotalo para recordar!)`, 'info');
             },
@@ -1303,7 +1308,7 @@
                 pInput.setAttribute('name', `p_field_${Math.random().toString(36).slice(2, 9)}`);
                 const orgPinInput = document.getElementById('organizerPinInput');
                 orgPinInput.value = '';
-                orgPinInput.type = 'password';
+                orgPinInput.style.webkitTextSecurity = 'disc';
                 this.renderParticipantsList();
 
                 document.title = 'Amigo Invisible';
