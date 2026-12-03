@@ -1607,24 +1607,6 @@
                         ctx.font = 'bold 28px Arial, Helvetica, sans-serif';
                         ctx.fillText('¡Guardalo en secreto hasta el día del regalo!', canvas.width / 2, 775);
                     }
-                    ctx.fillText(displayTarget, canvas.width / 2, 568);
-                    ctx.textBaseline = 'alphabetic';
-
-                    // Recordatorio secreto y presupuesto
-                    const budgetStr = this.formatBudgetRange(data);
-                    if (budgetStr) {
-                        ctx.fillStyle = '#B45309';
-                        ctx.font = 'bold 28px "Inter", sans-serif';
-                        ctx.fillText(`💰 Valor del regalo: ${budgetStr}`, canvas.width / 2, 760);
-
-                        ctx.fillStyle = '#059669';
-                        ctx.font = '600 25px "Inter", sans-serif';
-                        ctx.fillText('🤫 ¡Guardalo en secreto hasta el día del regalo!', canvas.width / 2, 815);
-                    } else {
-                        ctx.fillStyle = '#059669';
-                        ctx.font = '600 28px "Inter", sans-serif';
-                        ctx.fillText('🤫 ¡Guardalo en secreto hasta el día del regalo!', canvas.width / 2, 775);
-                    }
 
                     // Pie de tarjeta
                     ctx.fillStyle = '#A8A29E';
