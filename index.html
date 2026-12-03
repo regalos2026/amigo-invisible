@@ -287,79 +287,13 @@
                     ↩️ Recuperar último sorteo armado en este dispositivo
                 </button>
             </div>
-        </section>
 
-        <!-- ========================================================= -->
-        <!-- VISTA 2: COMPARTIR LINK DEL SORTEO                        -->
-        <!-- ========================================================= -->
-        <section id="viewShare" class="hidden bg-white/95 backdrop-blur-sm rounded-3xl shadow-xl shadow-stone-200/60 border border-stone-100 p-6 sm:p-8 animate-bounce-in text-center">
-            <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold tracking-wide uppercase mb-2">
-                ✅ ¡Sorteo Listo!
-            </span>
-            <h2 id="shareEventTitle" class="font-display text-2xl sm:text-3xl font-bold text-stone-800"></h2>
-            <p id="shareCountInfo" class="text-sm text-stone-500 mt-1"></p>
-            <div id="shareBudgetBadge" class="hidden mt-2 mb-4">
-                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-semibold">
-                    💰 Valor del regalo: <strong id="shareBudgetText"></strong>
-                </span>
-            </div>
-            <div id="shareSpacer" class="mb-6"></div>
-
-            <div class="bg-stone-50 border border-stone-200 rounded-2xl p-4 mb-5 text-left">
-                <label class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">
-                    🔗 Link único para compartir con el grupo
-                </label>
-                <div class="flex gap-2">
-                    <input 
-                        type="text" 
-                        id="generalLinkInput" 
-                        readonly 
-                        class="flex-grow px-3 py-2.5 rounded-xl bg-white border border-stone-200 text-xs text-stone-600 font-mono focus:outline-none"
-                    >
-                    <button 
-                        type="button" 
-                        onclick="app.copyGeneralLink()" 
-                        class="px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold transition shrink-0"
-                    >
-                        Copiar
-                    </button>
-                </div>
-            </div>
-
-            <div class="space-y-3">
-                <button 
-                    type="button" 
-                    onclick="app.shareWhatsAppGeneral()" 
-                    class="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-display font-bold text-base shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2"
-                >
-                    <span>📲 Enviar por WhatsApp al grupo</span>
-                </button>
-
-                <button 
-                    type="button" 
-                    onclick="app.enterParticipantMode()" 
-                    class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-700 hover:to-amber-600 active:scale-[0.98] text-white font-display font-bold text-base shadow-md transition flex items-center justify-center gap-2"
-                >
-                    <span>👥 Participantes</span>
-                </button>
-
-                <button 
-                    type="button" 
-                    onclick="app.openAddLateModal()" 
-                    class="w-full py-2.5 px-4 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-sm border border-amber-200/80 transition"
-                >
-                    ➕ Sumar nuevos participantes al sorteo
-                </button>
-            </div>
-
-            <div class="mt-6 pt-4 border-t border-stone-100">
-                <button 
-                    type="button" 
-                    onclick="app.resetToSetup()" 
-                    class="text-xs text-stone-400 hover:text-rose-600 font-medium underline underline-offset-2 transition"
-                >
-                    Armar un sorteo nuevo desde cero
-                </button>
+            <!-- Listado de sorteos creados en este dispositivo -->
+            <div id="savedDrawsBox" class="hidden mt-5 pt-4 border-t border-stone-100 text-left">
+                <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2.5">
+                    📚 Tus sorteos guardados en este dispositivo
+                </p>
+                <div id="savedDrawsList" class="space-y-2"></div>
             </div>
         </section>
 
@@ -700,6 +634,7 @@
             },
 
             STORAGE_KEY: 'amigo_invisible_backup_v1',
+            SAVED_DRAWS_KEY: 'amigo_invisible_draws_v1',
 
             init() {
                 document.getElementById('participantInput').addEventListener('keydown', (e) => {
@@ -908,6 +843,8 @@
 
                 const pairs = this.generateDerangement(this.state.participants.length);
                 const drawData = {
+                    id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                    createdAt: Date.now(),
                     title: eventName,
                     names: [...this.state.participants],
                     pairs: pairs,
@@ -919,6 +856,7 @@
                 this.state.drawData = drawData;
                 document.title = `Amigo Invisible - ${eventName}`;
 
+                this.saveDrawToCollection(drawData);
                 try {
                     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(drawData));
                 } catch (e) {}
@@ -926,6 +864,78 @@
                 soundManager.playWin();
                 this.renderShareView();
                 this.switchView('viewShare');
+            },
+
+            getSavedDrawsList() {
+                try {
+                    const raw = localStorage.getItem(this.SAVED_DRAWS_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    return [];
+                }
+            },
+
+            saveDrawToCollection(drawData) {
+                if (!drawData || !drawData.title) return;
+                try {
+                    const drawId = drawData.id || `draw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                    const entry = {
+                        ...drawData,
+                        id: drawId,
+                        updatedAt: Date.now()
+                    };
+                    const currentList = this.getSavedDrawsList().filter(item => item.id !== drawId);
+                    currentList.unshift(entry);
+                    localStorage.setItem(this.SAVED_DRAWS_KEY, JSON.stringify(currentList.slice(0, 15)));
+                } catch (e) {}
+            },
+
+            openSavedDraw(drawId) {
+                const list = this.getSavedDrawsList();
+                const found = list.find(item => item.id === drawId);
+                if (!found) {
+                    this.showToast('No se encontró ese sorteo guardado.', 'error');
+                    return;
+                }
+                this.state.drawData = found;
+                document.title = `Amigo Invisible - ${found.title}`;
+                this.renderShareView();
+                this.switchView('viewShare');
+            },
+
+            renderSavedDrawsList() {
+                const box = document.getElementById('savedDrawsBox');
+                const container = document.getElementById('savedDrawsList');
+                if (!box || !container) return;
+
+                const list = this.getSavedDrawsList();
+                if (list.length === 0) {
+                    box.classList.add('hidden');
+                    container.innerHTML = '';
+                    return;
+                }
+
+                box.classList.remove('hidden');
+                container.innerHTML = list.map(draw => {
+                    const count = Array.isArray(draw.names) ? draw.names.length : 0;
+                    const budget = this.formatBudgetRange(draw);
+                    return `
+                        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-stone-50 border border-stone-200/80">
+                            <div class="min-w-0">
+                                <p class="text-sm font-display font-bold text-stone-800 truncate">🎁 ${this.escapeHtml(draw.title)}</p>
+                                <p class="text-[11px] text-stone-500">${count} participantes${budget ? ` • ${this.escapeHtml(budget)}` : ''}</p>
+                            </div>
+                            <button 
+                                type="button" 
+                                onclick="app.openSavedDraw('${draw.id}')" 
+                                class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-xs font-semibold text-rose-600 transition shrink-0"
+                            >
+                                Abrir sorteo
+                            </button>
+                        </div>
+                    `;
+                }).join('');
             },
 
             checkLocalStorageBackup() {
@@ -938,13 +948,16 @@
                         box.classList.add('hidden');
                     }
                 } catch (e) {}
+                this.renderSavedDrawsList();
             },
 
             restoreFromLocal() {
                 try {
                     const saved = localStorage.getItem(this.STORAGE_KEY);
                     if (saved) {
-                        this.state.drawData = JSON.parse(saved);
+                        const parsed = JSON.parse(saved);
+                        this.state.drawData = parsed;
+                        this.saveDrawToCollection(parsed);
                         this.renderShareView();
                         this.switchView('viewShare');
                     }
@@ -1029,6 +1042,7 @@
                 this.state.lateQueue = [];
                 this.state.selectedGiverIndex = null;
 
+                // Limpiar por completo el formulario para empezar un sorteo nuevo desde cero
                 document.getElementById('eventNameInput').value = '';
                 document.getElementById('budgetMinInput').value = '';
                 document.getElementById('budgetMaxInput').value = '';
@@ -1039,7 +1053,7 @@
                 this.renderParticipantsList();
 
                 document.title = 'Amigo Invisible';
-                this.checkLocalStorageBackup();
+                this.renderSavedDrawsList();
                 this.switchView('viewSetup');
             },
 
@@ -1208,6 +1222,7 @@
                 this.state.drawData = updatedData;
                 this.state.lateQueue = [];
 
+                this.saveDrawToCollection(updatedData);
                 try {
                     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedData));
                 } catch (e) {}
