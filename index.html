@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Amigo Invisible - Sorteo Mágico</title>
+    <title>Amigo Invisible</title>
+    <meta property="og:title" content="Amigo Invisible">
+    <meta property="og:description" content="Entrá al enlace, tocá tu nombre y descubrí a quién te tocó regalarle.">
+    <meta name="description" content="Entrá al enlace, tocá tu nombre y descubrí a quién te tocó regalarle.">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter y Fredoka para detalles festivos -->
@@ -171,6 +174,35 @@
                 >
             </div>
 
+            <!-- Rango de Valor de los Regalos -->
+            <div class="mb-5">
+                <label class="block text-sm font-semibold text-stone-700 mb-2">
+                    💰 Presupuesto o rango de valor del regalo <span class="font-normal text-stone-400">(opcional)</span>
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 font-semibold text-sm">$</span>
+                        <input 
+                            type="text" 
+                            id="budgetMinInput" 
+                            placeholder="Mínimo (ej: 10.000)" 
+                            maxlength="18"
+                            class="w-full pl-8 pr-3.5 py-3 rounded-2xl bg-stone-50 border border-stone-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition font-medium text-sm"
+                        >
+                    </div>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 font-semibold text-sm">$</span>
+                        <input 
+                            type="text" 
+                            id="budgetMaxInput" 
+                            placeholder="Máximo (ej: 20.000)" 
+                            maxlength="18"
+                            class="w-full pl-8 pr-3.5 py-3 rounded-2xl bg-stone-50 border border-stone-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition font-medium text-sm"
+                        >
+                    </div>
+                </div>
+            </div>
+
             <!-- Agregar Participantes (Protagonista) -->
             <div class="mb-6">
                 <div class="flex items-center justify-between mb-2">
@@ -265,7 +297,13 @@
                 ✅ ¡Sorteo Listo!
             </span>
             <h2 id="shareEventTitle" class="font-display text-2xl sm:text-3xl font-bold text-stone-800"></h2>
-            <p id="shareCountInfo" class="text-sm text-stone-500 mt-1 mb-6"></p>
+            <p id="shareCountInfo" class="text-sm text-stone-500 mt-1"></p>
+            <div id="shareBudgetBadge" class="hidden mt-2 mb-4">
+                <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-semibold">
+                    💰 Valor del regalo: <strong id="shareBudgetText"></strong>
+                </span>
+            </div>
+            <div id="shareSpacer" class="mb-6"></div>
 
             <div class="bg-stone-50 border border-stone-200 rounded-2xl p-4 mb-5 text-left">
                 <label class="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">
@@ -334,7 +372,12 @@
                     🎁 Sorteo Activo
                 </span>
                 <h2 id="boardEventTitle" class="font-display text-2xl sm:text-3xl font-bold text-stone-800"></h2>
-                <p class="text-stone-600 text-sm sm:text-base mt-1.5 font-medium">
+                <div id="boardBudgetBadge" class="hidden mt-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold shadow-sm">
+                        💰 Valor sugerido del regalo: <strong id="boardBudgetText"></strong>
+                    </span>
+                </div>
+                <p class="text-stone-600 text-sm sm:text-base mt-2.5 font-medium">
                     Tocá tu nombre, creá un PIN y averiguá quién te tocó.
                 </p>
             </div>
@@ -720,6 +763,7 @@
                     const decoded = CryptoCodec.decode(encodedData);
                     if (decoded && decoded.title && Array.isArray(decoded.names) && Array.isArray(decoded.pairs)) {
                         this.state.drawData = decoded;
+                        document.title = `Amigo Invisible - ${decoded.title}`;
                         this.renderParticipantsBoard();
                         this.switchView('viewParticipants');
                         return;
@@ -728,6 +772,7 @@
                     }
                 }
 
+                document.title = 'Amigo Invisible';
                 this.checkLocalStorageBackup();
                 this.switchView('viewSetup');
             },
@@ -839,6 +884,8 @@
 
             generateDraw() {
                 const eventName = document.getElementById('eventNameInput').value.trim();
+                const budgetMin = document.getElementById('budgetMinInput').value.trim();
+                const budgetMax = document.getElementById('budgetMaxInput').value.trim();
                 const orgPin = document.getElementById('organizerPinInput').value.trim();
 
                 if (!eventName) {
@@ -864,10 +911,13 @@
                     title: eventName,
                     names: [...this.state.participants],
                     pairs: pairs,
-                    orgPin: orgPin
+                    orgPin: orgPin,
+                    budgetMin: budgetMin,
+                    budgetMax: budgetMax
                 };
 
                 this.state.drawData = drawData;
+                document.title = `Amigo Invisible - ${eventName}`;
 
                 try {
                     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(drawData));
@@ -904,6 +954,19 @@
             },
 
             /**
+             * Formatea el rango de presupuesto configurado
+             */
+            formatBudgetRange(data) {
+                if (!data) return '';
+                const min = (data.budgetMin || '').trim();
+                const max = (data.budgetMax || '').trim();
+                if (min && max) return `$${min} a $${max}`;
+                if (min) return `Desde $${min}`;
+                if (max) return `Hasta $${max}`;
+                return '';
+            },
+
+            /**
              * PASO 2: Vista de Compartir Link Único
              */
             getGeneralShareUrl() {
@@ -919,6 +982,18 @@
                 document.getElementById('shareEventTitle').textContent = data.title;
                 document.getElementById('shareCountInfo').textContent = `${data.names.length} participantes`;
                 document.getElementById('generalLinkInput').value = this.getGeneralShareUrl();
+
+                const budgetStr = this.formatBudgetRange(data);
+                const badgeBox = document.getElementById('shareBudgetBadge');
+                const spacer = document.getElementById('shareSpacer');
+                if (budgetStr) {
+                    document.getElementById('shareBudgetText').textContent = budgetStr;
+                    badgeBox.classList.remove('hidden');
+                    spacer.classList.add('hidden');
+                } else {
+                    badgeBox.classList.add('hidden');
+                    spacer.classList.remove('hidden');
+                }
             },
 
             copyGeneralLink() {
@@ -928,7 +1003,9 @@
 
             shareWhatsAppGeneral() {
                 const url = this.getGeneralShareUrl();
-                const text = `🎁 *Amigo Invisible: ${this.state.drawData.title}*\n\n¡Ya hice el sorteo! Entrá al link, tocá *tu nombre*, creá tu PIN de 4 números y girá el bolillero para descubrir a quién le hacés un regalo:\n\n${url}`;
+                const budgetStr = this.formatBudgetRange(this.state.drawData);
+                const budgetLine = budgetStr ? `\n💰 *Valor del regalo:* ${budgetStr}\n` : '\n';
+                const text = `🎁 *Amigo Invisible: ${this.state.drawData.title}*${budgetLine}\n¡Ya hice el sorteo! Entrá al link, tocá *tu nombre*, creá tu PIN de 4 números y girá el bolillero para descubrir a quién le hacés un regalo:\n\n${url}`;
                 window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
             },
 
@@ -948,6 +1025,7 @@
                     // Ignorar en entornos sandbox/blob donde replaceState está restringido
                 }
                 this.state.drawData = null;
+                document.title = 'Amigo Invisible';
                 this.checkLocalStorageBackup();
                 this.switchView('viewSetup');
             },
@@ -1109,7 +1187,9 @@
                     title: oldData.title,
                     names: newNames,
                     pairs: newPairs,
-                    orgPin: oldData.orgPin
+                    orgPin: oldData.orgPin,
+                    budgetMin: oldData.budgetMin || '',
+                    budgetMax: oldData.budgetMax || ''
                 };
 
                 this.state.drawData = updatedData;
@@ -1171,6 +1251,16 @@
                 if (!data) return;
 
                 document.getElementById('boardEventTitle').textContent = data.title;
+
+                const budgetStr = this.formatBudgetRange(data);
+                const boardBudgetBadge = document.getElementById('boardBudgetBadge');
+                if (budgetStr) {
+                    document.getElementById('boardBudgetText').textContent = budgetStr;
+                    boardBudgetBadge.classList.remove('hidden');
+                } else {
+                    boardBudgetBadge.classList.add('hidden');
+                }
+
                 const grid = document.getElementById('participantsGrid');
 
                 const badgeColors = [
@@ -1475,21 +1565,21 @@
                     ctx.fill();
                     ctx.lineWidth = 4;
                     ctx.strokeStyle = '#34D399';
-                    ctx.stroke();
-                    ctx.restore();
+                    // Recordatorio secreto y presupuesto
+                    const budgetStr = this.formatBudgetRange(data);
+                    if (budgetStr) {
+                        ctx.fillStyle = '#B45309';
+                        ctx.font = 'bold 28px "Inter", sans-serif';
+                        ctx.fillText(`💰 Valor del regalo: ${budgetStr}`, canvas.width / 2, 760);
 
-                    // Nombre del amigo invisible
-                    ctx.fillStyle = '#1C1917';
-                    const fontSize = targetName.length > 16 ? 64 : 82;
-                    ctx.font = `bold ${fontSize}px "Fredoka", "Inter", sans-serif`;
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(targetName, canvas.width / 2, 565);
-                    ctx.textBaseline = 'alphabetic';
-
-                    // Recordatorio secreto
-                    ctx.fillStyle = '#059669';
-                    ctx.font = '600 28px "Inter", sans-serif';
-                    ctx.fillText('🤫 ¡Guardalo en secreto hasta el día del regalo!', canvas.width / 2, 775);
+                        ctx.fillStyle = '#059669';
+                        ctx.font = '600 25px "Inter", sans-serif';
+                        ctx.fillText('🤫 ¡Guardalo en secreto hasta el día del regalo!', canvas.width / 2, 815);
+                    } else {
+                        ctx.fillStyle = '#059669';
+                        ctx.font = '600 28px "Inter", sans-serif';
+                        ctx.fillText('🤫 ¡Guardalo en secreto hasta el día del regalo!', canvas.width / 2, 775);
+                    }
 
                     // Pie de tarjeta
                     ctx.fillStyle = '#A8A29E';
