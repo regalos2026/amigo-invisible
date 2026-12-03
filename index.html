@@ -806,72 +806,25 @@
                 });
 
                 window.addEventListener('hashchange', () => this.routeFromUrl());
-            this.routeFromUrl();
-        },
 
-        saveTabDrawState(drawData) {
-            try {
-                if (drawData) {
-                    sessionStorage.setItem(this.TAB_DRAW_KEY, JSON.stringify(drawData));
-                } else {
-                    sessionStorage.removeItem(this.TAB_DRAW_KEY);
+                const savedDrawsContainer = document.getElementById('savedDrawsList');
+                if (savedDrawsContainer) {
+                    savedDrawsContainer.addEventListener('click', (e) => {
+                        const openBtn = e.target.closest('[data-open-draw-id]');
+                        if (openBtn) {
+                            e.preventDefault();
+                            this.openSavedDraw(openBtn.getAttribute('data-open-draw-id'));
+                            return;
+                        }
+                        const deleteBtn = e.target.closest('[data-delete-draw-id]');
+                        if (deleteBtn) {
+                            e.preventDefault();
+                            this.requestDeleteSavedDraw(deleteBtn.getAttribute('data-delete-draw-id'));
+                        }
+                    });
                 }
-            } catch (e) {}
-        },
 
-        getTabDrawState() {
-            try {
-                const raw = sessionStorage.getItem(this.TAB_DRAW_KEY);
-                return raw ? JSON.parse(raw) : null;
-            } catch (e) {
-                return null;
-            }
-        },
-
-        routeFromUrl() {
-            const hash = window.location.hash;
-
-            if (hash && hash.includes('data=')) {
-                const params = new URLSearchParams(hash.substring(1));
-                const encodedData = params.get('data');
-
-                const decoded = CryptoCodec.decode(encodedData);
-                if (decoded && decoded.title && Array.isArray(decoded.names) && Array.isArray(decoded.pairs)) {
-                    this.state.drawData = decoded;
-                    this.saveTabDrawState(decoded);
-                    document.title = `Amigo Invisible - ${decoded.title}`;
-                    this.renderParticipantsBoard();
-                    this.switchView('viewParticipants');
-                    return;
-                } else {
-                    this.showToast('El enlace del sorteo parece estar incompleto o dañado.', 'error');
-                }
-            }
-
-            const tabDraw = this.getTabDrawState();
-            if (tabDraw && tabDraw.title && Array.isArray(tabDraw.names) && Array.isArray(tabDraw.pairs)) {
-                this.state.drawData = tabDraw;
-                document.title = `Amigo Invisible - ${tabDraw.title}`;
-                this.renderShareView();
-                this.switchView('viewShare');
-                return;
-            }
-
-            document.title = 'Amigo Invisible';
-            this.checkLocalStorageBackup();
-            this.switchView('viewSetup');
-        },
-
-        switchView(viewId) {
-                ['viewSetup', 'viewShare', 'viewParticipants'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (id === viewId) {
-                        el.classList.remove('hidden');
-                    } else {
-                        el.classList.add('hidden');
-                    }
-                });
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                this.routeFromUrl();
             },
 
             goHomeIfOrganizer() {
@@ -968,62 +921,57 @@
             },
 
             generateDraw() {
-                const eventName = document.getElementById('eventNameInput').value.trim();
-                const budgetMin = document.getElementById('budgetMinInput').value.trim();
-                const budgetMax = document.getElementById('budgetMaxInput').value.trim();
-                const orgPin = document.getElementById('organizerPinInput').value.trim();
-
-                if (!eventName) {
-                    this.showToast('Ingresá el nombre del festejo antes de sortear.', 'error');
-                    document.getElementById('eventNameInput').focus();
-                    return;
-                }
-
-                if (!/^\d{4}$/.test(orgPin)) {
-                    this.showToast('Creá un PIN de Organizador de 4 números para proteger el sorteo.', 'error');
-                    document.getElementById('organizerPinInput').focus();
-                    return;
-                }
-
-                if (this.state.participants.length < 3) {
-                    this.showToast('Necesitás agregar al menos 3 participantes.', 'error');
-                    document.getElementById('participantInput').focus();
-                    return;
-                }
-
-                const pairs = this.generateDerangement(this.state.participants.length);
-                const drawData = {
-                    id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-                    createdAt: Date.now(),
-                    title: eventName,
-                    names: [...this.state.participants],
-                    pairs: pairs,
-                    orgPin: orgPin,
-                    budgetMin: budgetMin,
-                    budgetMax: budgetMax
-                };
-
-                this.state.drawData = drawData;
-            this.saveTabDrawState(drawData);
-            document.title = `Amigo Invisible - ${eventName}`;
-
-            this.saveDrawToCollection(drawData);
                 try {
-                    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(drawData));
-                } catch (e) {}
+                    const eventName = document.getElementById('eventNameInput').value.trim();
+                    const budgetMin = document.getElementById('budgetMinInput').value.trim();
+                    const budgetMax = document.getElementById('budgetMaxInput').value.trim();
+                    const orgPin = document.getElementById('organizerPinInput').value.trim();
 
-                soundManager.playWin();
-                this.renderShareView();
-                this.switchView('viewShare');
-            },
+                    if (!eventName) {
+                        this.showToast('Ingresá el nombre del festejo antes de sortear.', 'error');
+                        document.getElementById('eventNameInput').focus();
+                        return;
+                    }
 
-            getSavedDrawsList() {
-                try {
-                    const raw = localStorage.getItem(this.SAVED_DRAWS_KEY);
-                    const parsed = raw ? JSON.parse(raw) : [];
-                    return Array.isArray(parsed) ? parsed : [];
-                } catch (e) {
-                    return [];
+                    if (!/^\d{4}$/.test(orgPin)) {
+                        this.showToast('Creá un PIN de Organizador de 4 números para proteger el sorteo.', 'error');
+                        document.getElementById('organizerPinInput').focus();
+                        return;
+                    }
+
+                    if (this.state.participants.length < 3) {
+                        this.showToast('Necesitás agregar al menos 3 participantes.', 'error');
+                        document.getElementById('participantInput').focus();
+                        return;
+                    }
+
+                    const pairs = this.generateDerangement(this.state.participants.length);
+                    const drawData = {
+                        id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                        createdAt: Date.now(),
+                        title: eventName,
+                        names: [...this.state.participants],
+                        pairs: pairs,
+                        orgPin: orgPin,
+                        budgetMin: budgetMin,
+                        budgetMax: budgetMax
+                    };
+
+                    this.state.drawData = drawData;
+                    this.saveTabDrawState(drawData);
+                    document.title = `Amigo Invisible - ${eventName}`;
+
+                    this.saveDrawToCollection(drawData);
+                    try {
+                        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(drawData));
+                    } catch (e) {}
+
+                    soundManager.playWin();
+                    this.renderShareView();
+                    this.switchView('viewShare');
+                } catch (err) {
+                    console.error('Error al realizar sorteo:', err);
+                    this.showToast('Ocurrió un error al generar el sorteo. Revisá los datos.', 'error');
                 }
             },
 
@@ -1128,6 +1076,7 @@
                 container.innerHTML = list.map(draw => {
                     const count = Array.isArray(draw.names) ? draw.names.length : 0;
                     const budget = this.formatBudgetRange(draw);
+                    const safeId = this.escapeHtml(String(draw.id || ''));
                     return `
                         <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-stone-50 border border-stone-200/80">
                             <div class="min-w-0">
@@ -1137,14 +1086,14 @@
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <button 
                                     type="button" 
-                                    onclick="app.openSavedDraw('${draw.id}')" 
+                                    data-open-draw-id="${safeId}" 
                                     class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-xs font-semibold text-rose-600 transition"
                                 >
                                     Abrir sorteo
                                 </button>
                                 <button 
                                     type="button" 
-                                    onclick="app.requestDeleteSavedDraw('${draw.id}')" 
+                                    data-delete-draw-id="${safeId}" 
                                     class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-xs font-semibold text-stone-500 hover:text-rose-600 transition"
                                     title="Eliminar sorteo"
                                     aria-label="Eliminar sorteo ${this.escapeHtml(draw.title)}"
