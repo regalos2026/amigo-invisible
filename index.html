@@ -222,49 +222,49 @@
                     >
                     <button 
                         type="button" 
-                        onclick="app.addParticipant()" 
-                        class="px-5 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-display font-semibold text-sm sm:text-base shadow-sm transition shrink-0"
+                        onclick="app.closeOrgPinModal()" 
+                        class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium text-sm transition"
                     >
-                        Agregar +
+                        Cancelar
                     </button>
                 </div>
-
-                <!-- Lista Visual Destacada de Participantes -->
-                <div id="emptyParticipantsMsg" class="text-center py-6 px-4 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/60 text-stone-400 text-sm">
-                    Todavía no agregaste participantes. Sumá al menos <strong>3 personas</strong> para armar el sorteo.
-                </div>
-                <ul id="participantsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1 hidden"></ul>
             </div>
+        </div>
 
-            <!-- PIN de Organizador (Secundario y discreto) -->
-            <div class="mb-6 p-3.5 rounded-2xl bg-stone-50/80 border border-stone-200/70">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div>
-                        <label for="organizerPinInput" class="block text-xs font-semibold text-stone-600">
-                            🛡️ PIN de organizador <span class="font-normal text-stone-400">(4 números, opcional si nadie se suma tarde)</span>
-                        </label>
-                        <p class="text-[11px] text-stone-400 mt-0.5">Te sirve por si más adelante necesitás agregar gente.</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <input 
-                            type="password" 
-                            inputmode="numeric" 
-                            pattern="\d*" 
-                            maxlength="4" 
-                            id="organizerPinInput" 
-                            placeholder="1234" 
-                            autocomplete="off"
-                            class="w-24 text-center px-2.5 py-2 rounded-xl bg-white border border-stone-200 text-stone-700 placeholder-stone-300 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400 transition font-mono text-sm font-bold tracking-widest"
-                        >
-                        <button 
-                            type="button" 
-                            onclick="app.generateRandomOrgPin()" 
-                            class="px-2.5 py-2 rounded-xl bg-stone-200/70 hover:bg-stone-200 active:scale-95 text-stone-700 font-medium text-xs transition"
-                            title="Generar PIN aleatorio"
-                        >
-                            🎲 Azar
-                        </button>
-                    </div>
+        <!-- ========================================================= -->
+        <!-- MODAL 5: CONFIRMACIÓN PARA ELIMINAR SORTEO GUARDADO      -->
+        <!-- ========================================================= -->
+        <div id="deleteDrawModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/60 backdrop-blur-sm p-4">
+            <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-stone-100 animate-bounce-in text-center">
+                <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-3xl">
+                    🗑️
+                </div>
+                <h3 class="font-display text-xl font-bold text-stone-800">¿Eliminar sorteo?</h3>
+                <p class="text-sm text-stone-500 mt-1.5 mb-5">
+                    ¿Estás seguro de que querés eliminar <strong id="deleteDrawNameDisplay" class="text-stone-800"></strong> de tus sorteos guardados?
+                </p>
+
+                <div class="flex flex-col gap-2">
+                    <button 
+                        type="button" 
+                        onclick="app.confirmDeleteSavedDraw()" 
+                        class="w-full py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-display font-bold text-base shadow-md shadow-rose-500/20 transition"
+                    >
+                        Sí, eliminar sorteo
+                    </button>
+                    <button 
+                        type="button" 
+                        onclick="app.closeDeleteDrawModal()" 
+                        class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium text-sm transition"
+                    >
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- MODAL 3: SUMAR PARTICIPANTES TARDE AL SORTEO              -->
                 </div>
             </div>
 
@@ -628,6 +628,7 @@
                 participants: [],
                 lateQueue: [],
                 drawData: null,
+                pendingDeleteDrawId: null,
                 selectedGiverIndex: null,
                 isSpinning: false,
                 animationFrameId: null
@@ -904,6 +905,61 @@
                 this.switchView('viewShare');
             },
 
+            requestDeleteSavedDraw(drawId) {
+                const list = this.getSavedDrawsList();
+                const found = list.find(item => item.id === drawId);
+                if (!found) return;
+
+                this.state.pendingDeleteDrawId = drawId;
+                document.getElementById('deleteDrawNameDisplay').textContent = `"${found.title}"`;
+
+                const modal = document.getElementById('deleteDrawModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            },
+
+            closeDeleteDrawModal() {
+                this.state.pendingDeleteDrawId = null;
+                const modal = document.getElementById('deleteDrawModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            confirmDeleteSavedDraw() {
+                const drawId = this.state.pendingDeleteDrawId;
+                if (!drawId) return;
+
+                const currentList = this.getSavedDrawsList();
+                const targetDraw = currentList.find(item => item.id === drawId);
+                const updatedList = currentList.filter(item => item.id !== drawId);
+
+                try {
+                    localStorage.setItem(this.SAVED_DRAWS_KEY, JSON.stringify(updatedList));
+                    const backupRaw = localStorage.getItem(this.STORAGE_KEY);
+                    if (backupRaw) {
+                        const backupObj = JSON.parse(backupRaw);
+                        if (backupObj && backupObj.id === drawId) {
+                            if (updatedList.length > 0) {
+                                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedList[0]));
+                            } else {
+                                localStorage.removeItem(this.STORAGE_KEY);
+                            }
+                        }
+                    }
+                } catch (e) {}
+
+                if (this.state.drawData && this.state.drawData.id === drawId) {
+                    this.state.drawData = null;
+                }
+
+                this.closeDeleteDrawModal();
+                this.checkLocalStorageBackup();
+                this.showToast(
+                    targetDraw ? `Sorteo "${targetDraw.title}" eliminado.` : 'Sorteo eliminado.',
+                    'success'
+                );
+            },
+
             renderSavedDrawsList() {
                 const box = document.getElementById('savedDrawsBox');
                 const container = document.getElementById('savedDrawsList');
@@ -926,13 +982,24 @@
                                 <p class="text-sm font-display font-bold text-stone-800 truncate">🎁 ${this.escapeHtml(draw.title)}</p>
                                 <p class="text-[11px] text-stone-500">${count} participantes${budget ? ` • ${this.escapeHtml(budget)}` : ''}</p>
                             </div>
-                            <button 
-                                type="button" 
-                                onclick="app.openSavedDraw('${draw.id}')" 
-                                class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-xs font-semibold text-rose-600 transition shrink-0"
-                            >
-                                Abrir sorteo
-                            </button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button 
+                                    type="button" 
+                                    onclick="app.openSavedDraw('${draw.id}')" 
+                                    class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-xs font-semibold text-rose-600 transition"
+                                >
+                                    Abrir sorteo
+                                </button>
+                                <button 
+                                    type="button" 
+                                    onclick="app.requestDeleteSavedDraw('${draw.id}')" 
+                                    class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-xs font-semibold text-stone-500 hover:text-rose-600 transition"
+                                    title="Eliminar sorteo"
+                                    aria-label="Eliminar sorteo ${this.escapeHtml(draw.title)}"
+                                >
+                                    🗑️
+                                </button>
+                            </div>
                         </div>
                     `;
                 }).join('');
