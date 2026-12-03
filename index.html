@@ -219,12 +219,15 @@
                         name="participant_entry_field"
                         placeholder="Escribí un nombre y presioná Enter..." 
                         maxlength="28"
-                        autocomplete="off"
+                        readonly
+                        autocomplete="new-password"
                         autocorrect="off"
                         autocapitalize="words"
                         spellcheck="false"
                         data-form-type="other"
                         data-lpignore="true"
+                        onfocus="this.removeAttribute('readonly');"
+                        onclick="this.removeAttribute('readonly');"
                         class="flex-grow px-4 py-3.5 rounded-2xl bg-white border-2 border-rose-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 transition font-medium shadow-sm"
                     >
                     <button 
@@ -754,9 +757,88 @@
         SAVED_DRAWS_KEY: 'amigo_invisible_draws_v1',
         TAB_DRAW_KEY: 'amigo_invisible_tab_draw_v1',
 
+        saveTabDrawState(drawData) {
+            try {
+                if (drawData) {
+                    sessionStorage.setItem(this.TAB_DRAW_KEY, JSON.stringify(drawData));
+                } else {
+                    sessionStorage.removeItem(this.TAB_DRAW_KEY);
+                }
+            } catch (e) {}
+        },
+
+        loadTabDrawState() {
+            try {
+                const raw = sessionStorage.getItem(this.TAB_DRAW_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        },
+
+        getSavedDrawsList() {
+            try {
+                const raw = localStorage.getItem(this.SAVED_DRAWS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        },
+
+        switchView(viewId) {
+            const views = ['viewSetup', 'viewShare', 'viewParticipants'];
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (id === viewId) {
+                        el.classList.remove('hidden');
+                    } else {
+                        el.classList.add('hidden');
+                    }
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        routeFromUrl() {
+            const hash = window.location.hash || '';
+            if (hash.startsWith('#data=')) {
+                const encoded = hash.slice(6);
+                const decoded = CryptoCodec.decode(encoded);
+                if (decoded && Array.isArray(decoded.names) && Array.isArray(decoded.pairs) && decoded.names.length >= 3) {
+                    this.state.drawData = decoded;
+                    this.saveTabDrawState(decoded);
+                    if (decoded.title) {
+                        document.title = `Amigo Invisible - ${decoded.title}`;
+                    }
+                    this.renderParticipantsBoard();
+                    this.switchView('viewParticipants');
+                    return;
+                } else {
+                    this.showToast('El enlace del sorteo está incompleto o dañado.', 'error');
+                }
+            }
+
+            const tabDraw = this.loadTabDrawState();
+            if (tabDraw && Array.isArray(tabDraw.names) && Array.isArray(tabDraw.pairs) && tabDraw.names.length >= 3) {
+                this.state.drawData = tabDraw;
+                if (tabDraw.title) {
+                    document.title = `Amigo Invisible - ${tabDraw.title}`;
+                }
+                this.renderShareView();
+                this.switchView('viewShare');
+                return;
+            }
+
+            this.checkLocalStorageBackup();
+            this.switchView('viewSetup');
+        },
+
         init() {
                 const pInput = document.getElementById('participantInput');
                 pInput.value = '';
+                pInput.setAttribute('readonly', 'readonly');
                 pInput.setAttribute('name', `p_field_${Math.random().toString(36).slice(2, 9)}`);
                 pInput.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') {
