@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Amigo Invisible - Panel del Organizador</title>
+    <title>Amigo Invisible</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1840,7 +1840,7 @@
                 if (isParticipantView && drawData && drawData.title) {
                     document.title = `${drawData.title} · Amigo Invisible`;
                 } else {
-                    document.title = 'Amigo Invisible - Panel del Organizador';
+                    document.title = 'Amigo Invisible';
                 }
             },
 
@@ -2032,7 +2032,7 @@
                 if (!this.state.drawData) return;
                 const url = this.buildParticipantShareUrl(this.state.drawData);
                 const budget = this.formatBudgetLabel(this.state.drawData);
-                const msg = `🎁 *${this.state.drawData.title}* - Amigo Invisible\n${budget ? `💰 ${budget}\n` : ''}Entrá al enlace, tocá tu nombre y creá tu PIN secreto para ver a quién te tocó regalarle:\n${url}`;
+                const msg = `*${this.state.drawData.title}*\n${budget ? `💰 ${budget}\n` : ''}Entrá al link, tocá tu nombre, creá un PIN y averiguá a quién te tocó regalarle:\n${url}`;
                 window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             },
 
