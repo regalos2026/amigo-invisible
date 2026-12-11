@@ -1724,12 +1724,49 @@
                 const bytes = new TextEncoder().encode(json);
                 let binary = '';
                 bytes.forEach((b) => (binary += String.fromCharCode(b)));
-                return btoa(binary);
+                return btoa(binary)
+                    .replace(/\+/g, '-')
+                    .replace(/\//g, '_')
+                    .replace(/=+$/g, '');
+            },
+
+            async encodeSharePayloadAsync(drawData) {
+                const rawPayload = this.encodeSharePayload(drawData);
+                if (typeof CompressionStream === 'undefined') {
+                    return rawPayload;
+                }
+                try {
+                    const compact = {
+                        t: drawData.title,
+                        n: drawData.names,
+                        a: drawData.assignments,
+                        b1: drawData.budgetMin || '',
+                        b2: drawData.budgetMax || '',
+                        r: drawData.revealAt || null
+                    };
+                    const jsonBytes = new TextEncoder().encode(JSON.stringify(compact));
+                    const stream = new Blob([jsonBytes]).stream().pipeThrough(new CompressionStream('gzip'));
+                    const compressedBuf = await new Response(stream).arrayBuffer();
+                    const compBytes = new Uint8Array(compressedBuf);
+                    let binary = '';
+                    compBytes.forEach((b) => (binary += String.fromCharCode(b)));
+                    const b64Url = btoa(binary)
+                        .replace(/\+/g, '-')
+                        .replace(/\//g, '_')
+                        .replace(/=+$/g, '');
+                    const gzToken = 'gz.' + b64Url;
+                    return gzToken.length < rawPayload.length ? gzToken : rawPayload;
+                } catch (e) {
+                    return rawPayload;
+                }
             },
 
             decodeSharePayload(encoded) {
                 try {
-                    const cleanEncoded = decodeURIComponent(encoded || '').trim();
+                    let cleanEncoded = decodeURIComponent(encoded || '').trim();
+                    if (!cleanEncoded || cleanEncoded.startsWith('gz.')) return null;
+                    cleanEncoded = cleanEncoded.replace(/-/g, '+').replace(/_/g, '/');
+                    while (cleanEncoded.length % 4) cleanEncoded += '=';
                     const binary = atob(cleanEncoded);
                     const bytes = new Uint8Array(binary.length);
                     for (let i = 0; i < binary.length; i++) {
@@ -1751,22 +1788,73 @@
                 }
             },
 
+            async decodeSharePayloadAsync(encoded) {
+                const cleanEncoded = decodeURIComponent(encoded || '').trim();
+                if (!cleanEncoded) return null;
+                if (cleanEncoded.startsWith('gz.') && typeof DecompressionStream !== 'undefined') {
+                    try {
+                        let b64 = cleanEncoded.slice(3).replace(/-/g, '+').replace(/_/g, '/');
+                        while (b64.length % 4) b64 += '=';
+                        const binary = atob(b64);
+                        const bytes = new Uint8Array(binary.length);
+                        for (let i = 0; i < binary.length; i++) {
+                            bytes[i] = binary.charCodeAt(i);
+                        }
+                        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+                        const decompressedBuf = await new Response(stream).arrayBuffer();
+                        const json = new TextDecoder().decode(new Uint8Array(decompressedBuf));
+                        const compact = JSON.parse(json);
+                        if (!compact || !Array.isArray(compact.n) || !Array.isArray(compact.a)) return null;
+                        return {
+                            title: compact.t || 'Amigo Invisible',
+                            names: compact.n,
+                            assignments: compact.a,
+                            budgetMin: compact.b1 || '',
+                            budgetMax: compact.b2 || '',
+                            revealAt: compact.r || null
+                        };
+                    } catch (e) {
+                        return null;
+                    }
+                }
+                return this.decodeSharePayload(cleanEncoded);
+            },
+
             buildParticipantShareUrl(drawData) {
                 const base = window.location.origin + window.location.pathname;
-                const payload = this.encodeSharePayload(drawData);
+                const payload = drawData._shortPayload || this.encodeSharePayload(drawData);
                 return `${base}#data=${payload}`;
             },
 
-            routeFromUrl() {
+            async refreshShareLinkInput(drawData) {
+                if (!drawData) return;
+                const shortPayload = await this.encodeSharePayloadAsync(drawData);
+                drawData._shortPayload = shortPayload;
+                const shareInput = document.getElementById('orgShareUrlInput');
+                if (shareInput && this.state.drawData === drawData) {
+                    shareInput.value = this.buildParticipantShareUrl(drawData);
+                }
+            },
+
+            setDocumentTitleForContext(drawData, isParticipantView) {
+                if (isParticipantView && drawData && drawData.title) {
+                    document.title = `${drawData.title} · Amigo Invisible`;
+                } else {
+                    document.title = 'Amigo Invisible - Panel del Organizador';
+                }
+            },
+
+            async routeFromUrl() {
                 const rawHash = window.location.hash || '';
                 const dataIndex = rawHash.indexOf('#data=');
                 if (dataIndex !== -1) {
                     const encoded = rawHash.slice(dataIndex + 6);
-                    const decoded = this.decodeSharePayload(encoded);
+                    const decoded = await this.decodeSharePayloadAsync(encoded);
                     if (decoded) {
                         this.stopCountdown();
                         this.state.isParticipantLinkMode = true;
                         this.state.drawData = decoded;
+                        this.setDocumentTitleForContext(decoded, true);
                         this.remotePins = {};
                         this.renderParticipantBoard(false);
                         this.switchView('viewParticipants');
@@ -1776,6 +1864,7 @@
                 }
 
                 this.state.isParticipantLinkMode = false;
+                this.setDocumentTitleForContext(null, false);
                 const tabDraw = this.loadTabOrgDraw();
                 if (tabDraw) {
                     this.openOrganizerDashboard(tabDraw);
@@ -1798,6 +1887,7 @@
                 this.state.isParticipantLinkMode = false;
                 this.state.drawData = drawData;
                 this.state.isOrganizerFullTableVisible = false;
+                this.setDocumentTitleForContext(drawData, false);
                 this.saveTabOrgDraw(drawData);
 
                 const titleEl = document.getElementById('orgDashTitle');
@@ -1821,6 +1911,7 @@
                 if (shareInput) {
                     shareInput.value = this.buildParticipantShareUrl(drawData);
                 }
+                this.refreshShareLinkInput(drawData);
 
                 this.renderOrganizerParticipantsList();
                 this.renderOrganizerRevealSection();
@@ -1947,6 +2038,7 @@
 
             openParticipantViewAsOrganizer() {
                 if (!this.state.drawData) return;
+                this.setDocumentTitleForContext(this.state.drawData, true);
                 this.renderParticipantBoard(true);
                 this.switchView('viewParticipants');
             },
@@ -1954,6 +2046,7 @@
             returnToOrganizerDashboard() {
                 if (!this.state.drawData) return;
                 this.stopCountdown();
+                this.setDocumentTitleForContext(this.state.drawData, false);
                 this.openOrganizerDashboard(this.state.drawData);
             },
 
