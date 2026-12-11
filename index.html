@@ -221,14 +221,24 @@
                     </div>
                 </div>
 
-                <!-- Botón principal para armar sorteo -->
-                <button
-                    type="button"
-                    onclick="app.openSetupView()"
-                    class="w-full py-4 px-6 rounded-2xl btn-festive text-white font-display font-bold text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2 mb-4"
-                >
-                    <span>✨ Armar un Nuevo Sorteo</span>
-                </button>
+                <!-- Botones principales: Armar mi sorteo y Mis sorteos -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <button
+                        type="button"
+                        onclick="app.openSetupView()"
+                        class="w-full py-4 px-6 rounded-2xl btn-festive text-white font-display font-bold text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2"
+                    >
+                        <span>✨ Armar mi sorteo</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="app.openMyDrawsModal()"
+                        class="w-full py-4 px-6 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-display font-bold text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2 shadow-lg transition-all"
+                    >
+                        <span>📂 Mis sorteos</span>
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -261,16 +271,19 @@
 
                 <!-- Nombre del evento -->
                 <div class="mb-6">
-                    <label for="eventNameInput" class="block text-sm font-bold text-stone-700 mb-2">
-                        🎉 Nombre del festejo o evento
+                    <label for="eventNameInput" class="block text-sm font-bold text-stone-700 mb-1.5">
+                        🎉 Nombre del sorteo o evento <span class="text-rose-500">*</span>
                     </label>
+                    <p class="text-xs text-stone-500 mb-2">
+                        Elegí un nombre único para identificarlo luego en <strong>Mis sorteos</strong> junto con tu PIN.
+                    </p>
                     <input
                         type="text"
                         id="eventNameInput"
                         autocomplete="off"
                         autocorrect="off"
                         spellcheck="false"
-                        placeholder="Ej: Navidad en Familia, Cena de Oficina..."
+                        placeholder="Ej: Navidad Familia Pérez 2026, Cena Oficina..."
                         maxlength="50"
                         class="w-full px-4 py-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all text-base"
                     >
@@ -291,10 +304,10 @@
                     >
                 </div>
 
-                <!-- Presupuesto o Rango de Valor del Regalo -->
+                <!-- Valor sugerido del regalo -->
                 <div class="mb-6">
                     <label class="block text-sm font-bold text-stone-700 mb-2">
-                        💰 Presupuesto o rango de valor del regalo <span class="text-stone-400 font-normal">(opcional)</span>
+                        💰 Valor sugerido del regalo <span class="text-stone-400 font-normal">(opcional)</span>
                     </label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="relative">
@@ -377,7 +390,7 @@
                             🛡️ Tu PIN de organizador <span class="text-stone-500 font-normal">(4 números)</span>
                         </label>
                         <p class="text-xs text-stone-500 mt-0.5">
-                            Guardalo: te permite sumar participantes tarde y ver el resultado general al cumplirse la fecha.
+                            Guardalo: te permite entrar luego en <strong>Mis sorteos</strong>, sumar participantes tarde y ver el resultado general.
                         </p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
@@ -430,11 +443,21 @@
                         onclick="app.goToWelcome()"
                         class="text-xs sm:text-sm font-semibold text-stone-500 hover:text-rose-600 flex items-center gap-1 transition-colors"
                     >
-                        ← Todos mis sorteos
+                        ← Volver al inicio
                     </button>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold uppercase tracking-wider">
-                        🛡️ Panel del Organizador
-                    </span>
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onclick="app.requestDeleteCurrentDraw()"
+                            class="px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition-colors"
+                            title="Eliminar este sorteo"
+                        >
+                            🗑️ Eliminar sorteo
+                        </button>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold uppercase tracking-wider">
+                            🛡️ Panel del Organizador
+                        </span>
+                    </div>
                 </div>
 
                 <div class="text-center mb-6">
@@ -575,42 +598,6 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Bloque 4: Sorteos anteriores de este organizador (protegidos por PIN) -->
-                <div id="orgSavedDrawsSection" class="mt-6 p-4 sm:p-5 rounded-2xl bg-stone-50 border border-stone-200/80">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <div>
-                            <h3 class="font-bold text-stone-800 text-sm sm:text-base">
-                                📂 Mis sorteos anteriores
-                            </h3>
-                            <p id="orgSavedDrawsHint" class="text-xs text-stone-500">
-                                Ingresá el PIN de organizador para ver y administrar tus sorteos guardados.
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <input
-                                type="text"
-                                id="orgHistoryPinInput"
-                                autocomplete="off"
-                                inputmode="numeric"
-                                pattern="[0-9]*"
-                                maxlength="4"
-                                placeholder="••••"
-                                class="pin-masked w-24 text-center tracking-[0.35em] font-display text-base font-bold py-2 px-2.5 rounded-xl bg-white border border-stone-300 text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-400"
-                            >
-                            <button
-                                type="button"
-                                onclick="app.unlockOrganizerHistory()"
-                                class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold transition-colors"
-                            >
-                                🔓 Ver mis sorteos
-                            </button>
-                        </div>
-                    </div>
-                    <div id="orgSavedDrawsList" class="hidden space-y-2.5 mt-3">
-                        <!-- Se renderiza dinámicamente tras validar PIN -->
-                    </div>
-                </div>
             </div>
         </section>
 
@@ -630,7 +617,7 @@
                         Tocá <strong>tu nombre</strong> para crear tu PIN secreto de 4 números y ver a quién tenés que regalarle.
                     </p>
 
-                    <!-- Badge de presupuesto en el tablero -->
+                    <!-- Badge de valor sugerido en el tablero -->
                     <div id="boardBudgetBadge" class="hidden mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-semibold">
                     </div>
                 </div>
@@ -730,6 +717,71 @@
     <footer class="w-full max-w-4xl mx-auto px-4 py-6 text-center text-xs text-stone-400">
         Hecho con ❤️ para organizar regalos sin spoilers · Candados sincronizados entre dispositivos
     </footer>
+
+    <!-- =========================================================
+         MODAL PARA ACCEDER A "MIS SORTEOS" (NOMBRE + PIN ORGANIZADOR)
+         ========================================================= -->
+    <div id="myDrawsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-rose-100 text-center">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl">
+                📂
+            </div>
+            <h3 class="font-display text-xl font-bold text-stone-900 mb-1">
+                Ingresar a Mis sorteos
+            </h3>
+            <p class="text-stone-500 text-xs sm:text-sm mb-4">
+                Escribí el nombre exacto del sorteo que armaste y tu PIN de organizador de 4 números.
+            </p>
+
+            <form onsubmit="event.preventDefault(); app.verifyAndOpenMyDraw();" class="space-y-3 mb-5 text-left">
+                <div>
+                    <label for="myDrawNameInput" class="block text-xs font-bold text-stone-600 mb-1">
+                        Nombre del sorteo
+                    </label>
+                    <input
+                        type="text"
+                        id="myDrawNameInput"
+                        autocomplete="off"
+                        autocorrect="off"
+                        spellcheck="false"
+                        placeholder="Ej: Navidad Familia Pérez 2026"
+                        class="w-full py-2.5 px-3.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-800 focus:outline-none focus:border-rose-500"
+                    >
+                </div>
+                <div>
+                    <label for="myDrawPinInput" class="block text-xs font-bold text-stone-600 mb-1">
+                        PIN de organizador (4 números)
+                    </label>
+                    <input
+                        type="text"
+                        id="myDrawPinInput"
+                        autocomplete="off"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        maxlength="4"
+                        placeholder="••••"
+                        class="pin-masked w-full text-center tracking-[0.4em] font-display text-lg font-bold py-2.5 px-3 rounded-xl bg-stone-50 border border-stone-200 focus:outline-none focus:border-rose-500"
+                    >
+                </div>
+
+                <div class="flex flex-col gap-2 pt-2">
+                    <button
+                        type="submit"
+                        class="w-full py-3.5 px-4 rounded-2xl btn-festive text-white font-bold text-sm sm:text-base"
+                    >
+                        🔓 Abrir mi sorteo
+                    </button>
+                    <button
+                        type="button"
+                        onclick="app.closeMyDrawsModal()"
+                        class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-semibold text-sm transition-colors"
+                    >
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- =========================================================
          MODAL DE PIN SECRETO DEL PARTICIPANTE
@@ -1197,7 +1249,6 @@
 
                 this.setDefaultRevealDate();
                 this.generateRandomOrgPin(true);
-                this.bindSavedDrawsEvents();
 
                 this.routeFromUrl();
             },
@@ -1218,10 +1269,73 @@
 
             openSetupView() {
                 this.state.participants = [];
+                const eventInput = document.getElementById('eventNameInput');
+                if (eventInput) eventInput.value = '';
+                const bMin = document.getElementById('budgetMinInput');
+                if (bMin) bMin.value = '';
+                const bMax = document.getElementById('budgetMaxInput');
+                if (bMax) bMax.value = '';
                 this.renderSetupParticipants();
                 this.setDefaultRevealDate();
                 this.generateRandomOrgPin(true);
                 this.switchView('viewSetup');
+            },
+
+            /**
+             * Modal de acceso a "Mis sorteos" (Nombre del sorteo + PIN organizador)
+             */
+            openMyDrawsModal() {
+                const nameInput = document.getElementById('myDrawNameInput');
+                const pinInput = document.getElementById('myDrawPinInput');
+                if (nameInput) nameInput.value = '';
+                if (pinInput) pinInput.value = '';
+                const modal = document.getElementById('myDrawsModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    if (nameInput) nameInput.focus();
+                }, 100);
+            },
+
+            closeMyDrawsModal() {
+                const modal = document.getElementById('myDrawsModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            verifyAndOpenMyDraw() {
+                const nameInput = document.getElementById('myDrawNameInput');
+                const pinInput = document.getElementById('myDrawPinInput');
+                const rawName = (nameInput ? nameInput.value : '').trim().replace(/\s+/g, ' ');
+                const pinVal = (pinInput ? pinInput.value : '').trim();
+
+                if (!rawName) {
+                    this.showToast('Ingresá el nombre del sorteo.', 'error');
+                    if (nameInput) nameInput.focus();
+                    return;
+                }
+
+                if (!/^\d{4}$/.test(pinVal)) {
+                    this.showToast('Ingresá tu PIN de organizador de 4 números.', 'error');
+                    if (pinInput) pinInput.focus();
+                    return;
+                }
+
+                const list = this.getSavedDrawsList();
+                const found = list.find(
+                    (d) =>
+                        (d.title || '').trim().toLowerCase() === rawName.toLowerCase() &&
+                        d.orgPin === pinVal
+                );
+
+                if (!found) {
+                    this.showToast('No encontramos ningún sorteo con ese nombre y PIN.', 'error');
+                    return;
+                }
+
+                this.closeMyDrawsModal();
+                this.openSavedDraw(found.id);
+                this.showToast(`¡Bienvenido de nuevo a "${found.title}"!`, 'success');
             },
 
             handleAddParticipant(event) {
@@ -1322,9 +1436,9 @@
             formatBudgetText(minVal, maxVal) {
                 const minClean = (minVal || '').trim();
                 const maxClean = (maxVal || '').trim();
-                if (minClean && maxClean) return `💰 Presupuesto: $${minClean} a $${maxClean}`;
-                if (minClean) return `💰 Presupuesto mínimo: $${minClean}`;
-                if (maxClean) return `💰 Presupuesto máximo: $${maxClean}`;
+                if (minClean && maxClean) return `💰 Valor sugerido: $${minClean} a $${maxClean}`;
+                if (minClean) return `💰 Valor sugerido mínimo: $${minClean}`;
+                if (maxClean) return `💰 Valor sugerido máximo: $${maxClean}`;
                 return '';
             },
 
@@ -1335,8 +1449,25 @@
                         return;
                     }
 
-                    const rawTitle = (document.getElementById('eventNameInput')?.value || '').trim();
-                    const eventName = rawTitle || 'Amigo Invisible';
+                    const eventNameInput = document.getElementById('eventNameInput');
+                    const rawTitle = (eventNameInput ? eventNameInput.value : '').trim().replace(/\s+/g, ' ');
+                    if (!rawTitle) {
+                        this.showToast('Escribí un nombre para tu sorteo antes de crearlo.', 'error');
+                        if (eventNameInput) eventNameInput.focus();
+                        return;
+                    }
+
+                    // Verificar que no exista otro sorteo con el mismo nombre (no se puede repetir)
+                    const existingDraws = this.getSavedDrawsList();
+                    const isDuplicateTitle = existingDraws.some(
+                        (d) => (d.title || '').trim().toLowerCase() === rawTitle.toLowerCase()
+                    );
+                    if (isDuplicateTitle) {
+                        this.showToast('Ya existe un sorteo con ese nombre. Elegí uno diferente.', 'error');
+                        if (eventNameInput) eventNameInput.focus();
+                        return;
+                    }
+
                     const revealDateRaw = document.getElementById('revealDateInput')?.value || '';
                     const revealAt = revealDateRaw ? new Date(revealDateRaw).getTime() : Date.now() + 86400000;
                     const budgetMin = (document.getElementById('budgetMinInput')?.value || '').trim();
@@ -1351,7 +1482,7 @@
                         id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
                         createdAt: Date.now(),
                         revealAt: Number.isNaN(revealAt) ? Date.now() + 86400000 : revealAt,
-                        title: eventName,
+                        title: rawTitle,
                         names,
                         pairs,
                         orgPin,
@@ -1417,7 +1548,6 @@
 
                 this.renderOrganizerParticipantsStatus();
                 this.updateOrganizerRevealSection();
-                this.renderOrganizerSavedDraws();
             },
 
             renderOrganizerParticipantsStatus() {
@@ -1642,114 +1772,8 @@
                     } else {
                         list.unshift(drawData);
                     }
-                    localStorage.setItem(this.SAVED_DRAWS_KEY, JSON.stringify(list.slice(0, 20)));
-                    this.renderOrganizerSavedDraws();
+                    localStorage.setItem(this.SAVED_DRAWS_KEY, JSON.stringify(list.slice(0, 50)));
                 } catch (e) {}
-            },
-
-            bindSavedDrawsEvents() {
-                const container = document.getElementById('orgSavedDrawsList');
-                if (!container) return;
-                container.addEventListener('click', (e) => {
-                    const openBtn = e.target.closest('[data-action="open-draw"]');
-                    if (openBtn) {
-                        const id = openBtn.getAttribute('data-draw-id');
-                        this.openSavedDraw(id);
-                        return;
-                    }
-                    const delBtn = e.target.closest('[data-action="delete-draw"]');
-                    if (delBtn) {
-                        const id = delBtn.getAttribute('data-draw-id');
-                        this.requestDeleteSavedDraw(id);
-                    }
-                });
-            },
-
-            unlockOrganizerHistory() {
-                const pinInput = document.getElementById('orgHistoryPinInput');
-                const pinVal = pinInput ? pinInput.value.trim() : '';
-                if (!/^\d{4}$/.test(pinVal)) {
-                    this.showToast('Ingresá tu PIN de organizador de 4 números.', 'error');
-                    if (pinInput) pinInput.focus();
-                    return;
-                }
-
-                const matching = this.getSavedDrawsList().filter(d => d.orgPin === pinVal);
-                if (matching.length === 0) {
-                    this.showToast('No hay sorteos guardados con ese PIN de organizador.', 'error');
-                    return;
-                }
-
-                this.state.unlockedOrganizerPin = pinVal;
-                this.renderOrganizerSavedDraws();
-                this.showToast(`Historial desbloqueado (${matching.length} sorteo${matching.length === 1 ? '' : 's'}).`, 'success');
-            },
-
-            renderOrganizerSavedDraws() {
-                const section = document.getElementById('orgSavedDrawsSection');
-                const listEl = document.getElementById('orgSavedDrawsList');
-                const hintEl = document.getElementById('orgSavedDrawsHint');
-                if (!section || !listEl) return;
-
-                const allDraws = this.getSavedDrawsList();
-                const currentOrgPin = (this.state.drawData && this.state.drawData.orgPin) || null;
-                const activePin = this.state.unlockedOrganizerPin || currentOrgPin;
-
-                const matchingDraws = activePin
-                    ? allDraws.filter(draw => draw.orgPin === activePin)
-                    : [];
-
-                if (matchingDraws.length === 0) {
-                    listEl.classList.add('hidden');
-                    listEl.innerHTML = '';
-                    if (hintEl) {
-                        hintEl.textContent = allDraws.length === 0
-                            ? 'Todavía no tenés sorteos anteriores guardados en este navegador.'
-                            : 'Ingresá tu PIN de organizador para ver y administrar tus sorteos guardados.';
-                    }
-                    return;
-                }
-
-                listEl.classList.remove('hidden');
-                if (hintEl) {
-                    hintEl.textContent = `Mostrando ${matchingDraws.length} sorteo${matchingDraws.length === 1 ? '' : 's'} del PIN ${activePin}.`;
-                }
-
-                listEl.innerHTML = matchingDraws.map(draw => {
-                    const dateStr = draw.createdAt
-                        ? new Date(draw.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: 'short' })
-                        : '';
-                    return `
-                        <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-white border border-stone-200/80 hover:border-rose-200 transition-colors">
-                            <div class="min-w-0">
-                                <div class="font-bold text-stone-800 text-sm truncate">${this.escapeHtml(draw.title || 'Amigo Invisible')}</div>
-                                <div class="text-xs text-stone-400">
-                                    ${draw.names.length} participantes ${dateStr ? `· Creado ${dateStr}` : ''}
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button
-                                    type="button"
-                                    data-action="open-draw"
-                                    data-draw-id="${this.escapeHtml(draw.id)}"
-                                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-rose-600 font-bold text-xs transition-colors"
-                                >
-                                    Abrir panel
-                                </button>
-                                <button
-                                    type="button"
-                                    data-action="delete-draw"
-                                    data-draw-id="${this.escapeHtml(draw.id)}"
-                                    title="Eliminar sorteo"
-                                    aria-label="Eliminar sorteo"
-                                    class="p-2 rounded-xl bg-white hover:bg-rose-100 border border-stone-200 hover:border-rose-300 text-stone-400 hover:text-rose-600 text-xs transition-colors"
-                                >
-                                    🗑️
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
             },
 
             openSavedDraw(drawId) {
@@ -1768,6 +1792,12 @@
                 this.renderOrganizerDashboard();
                 this.switchView('viewOrganizerDashboard');
                 this.syncRemotePins();
+            },
+
+            requestDeleteCurrentDraw() {
+                const data = this.state.drawData;
+                if (!data || !data.id) return;
+                this.requestDeleteSavedDraw(data.id);
             },
 
             requestDeleteSavedDraw(drawId) {
@@ -1791,13 +1821,16 @@
             confirmDeleteSavedDraw() {
                 const id = this.state.pendingDeleteId;
                 if (!id) return;
+                const deletingCurrent = this.state.drawData && this.state.drawData.id === id;
                 try {
                     const updated = this.getSavedDrawsList().filter(d => d.id !== id);
                     localStorage.setItem(this.SAVED_DRAWS_KEY, JSON.stringify(updated));
-                    this.renderOrganizerSavedDraws();
                     this.showToast('Sorteo eliminado.', 'info');
                 } catch (e) {}
                 this.closeDeleteDrawModal();
+                if (deletingCurrent) {
+                    this.goToWelcome();
+                }
             },
 
             /**
@@ -2083,8 +2116,8 @@
                 const newPairs = this.generateDerangement(newNames.length);
 
                 const updatedData = {
-                    id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-                    createdAt: Date.now(),
+                    id: oldData.id,
+                    createdAt: oldData.createdAt || Date.now(),
                     revealAt: oldData.revealAt,
                     title: oldData.title,
                     names: newNames,
