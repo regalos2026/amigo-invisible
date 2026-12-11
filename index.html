@@ -1248,7 +1248,8 @@
                 }
 
                 this.setDefaultRevealDate();
-                this.generateRandomOrgPin(true);
+                const orgPinInput = document.getElementById('organizerPinInput');
+                if (orgPinInput) orgPinInput.value = '';
 
                 this.routeFromUrl();
             },
@@ -1277,7 +1278,8 @@
                 if (bMax) bMax.value = '';
                 this.renderSetupParticipants();
                 this.setDefaultRevealDate();
-                this.generateRandomOrgPin(true);
+                const orgPinInput = document.getElementById('organizerPinInput');
+                if (orgPinInput) orgPinInput.value = '';
                 this.switchView('viewSetup');
             },
 
@@ -1472,8 +1474,14 @@
                     const revealAt = revealDateRaw ? new Date(revealDateRaw).getTime() : Date.now() + 86400000;
                     const budgetMin = (document.getElementById('budgetMinInput')?.value || '').trim();
                     const budgetMax = (document.getElementById('budgetMaxInput')?.value || '').trim();
-                    const orgPinRaw = (document.getElementById('organizerPinInput')?.value || '').trim();
-                    const orgPin = /^\d{4}$/.test(orgPinRaw) ? orgPinRaw : String(Math.floor(1000 + Math.random() * 9000));
+                    const orgPinInput = document.getElementById('organizerPinInput');
+                    const orgPinRaw = (orgPinInput ? orgPinInput.value : '').trim();
+                    if (!/^\d{4}$/.test(orgPinRaw)) {
+                        this.showToast('Ingresá un PIN de organizador de 4 números (o tocá 🎲 Azar).', 'error');
+                        if (orgPinInput) orgPinInput.focus();
+                        return;
+                    }
+                    const orgPin = orgPinRaw;
 
                     const names = [...this.state.participants];
                     const pairs = this.generateDerangement(names.length);
