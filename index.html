@@ -1729,7 +1729,8 @@
 
             decodeSharePayload(encoded) {
                 try {
-                    const binary = atob(encoded);
+                    const cleanEncoded = decodeURIComponent(encoded || '').trim();
+                    const binary = atob(cleanEncoded);
                     const bytes = new Uint8Array(binary.length);
                     for (let i = 0; i < binary.length; i++) {
                         bytes[i] = binary.charCodeAt(i);
@@ -1753,18 +1754,21 @@
             buildParticipantShareUrl(drawData) {
                 const base = window.location.origin + window.location.pathname;
                 const payload = this.encodeSharePayload(drawData);
-                return `${base}#data=${encodeURIComponent(payload)}`;
+                return `${base}#data=${payload}`;
             },
 
             routeFromUrl() {
-                const hash = window.location.hash || '';
-                if (hash.startsWith('#data=')) {
-                    const encoded = decodeURIComponent(hash.slice(6));
+                const rawHash = window.location.hash || '';
+                const dataIndex = rawHash.indexOf('#data=');
+                if (dataIndex !== -1) {
+                    const encoded = rawHash.slice(dataIndex + 6);
                     const decoded = this.decodeSharePayload(encoded);
                     if (decoded) {
+                        this.stopCountdown();
                         this.state.isParticipantLinkMode = true;
                         this.state.drawData = decoded;
-                        this.renderParticipantBoard();
+                        this.remotePins = {};
+                        this.renderParticipantBoard(false);
                         this.switchView('viewParticipants');
                         this.syncPinsFromCloud();
                         return;
