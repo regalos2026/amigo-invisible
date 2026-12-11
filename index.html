@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Amigo Invisible - Sorteo Interactivo</title>
+    <title>Amigo Invisible - Panel del Organizador</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -160,7 +160,7 @@
 
     <!-- Navbar / Header minimalista -->
     <header class="w-full max-w-4xl mx-auto px-4 pt-6 pb-2 flex items-center justify-between">
-        <button onclick="app.resetToSetup()" class="flex items-center gap-2.5 group focus:outline-none">
+        <button id="headerBrandBtn" onclick="app.handleHeaderBrandClick()" class="flex items-center gap-2.5 group focus:outline-none">
             <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center text-white text-xl shadow-md group-hover:rotate-6 transition-transform">
                 🎁
             </div>
@@ -168,13 +168,13 @@
                 <span class="font-display font-bold text-lg sm:text-xl text-stone-800 tracking-tight block leading-none">
                     Amigo Invisible
                 </span>
-                <span class="text-xs text-stone-500 font-medium">Sorteo Interactivo</span>
+                <span id="headerSubtitle" class="text-xs text-stone-500 font-medium">Portal del Organizador</span>
             </div>
         </button>
 
         <div class="flex items-center gap-2">
-            <button id="headerNewDrawBtn" onclick="app.resetToSetup()" class="hidden text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3.5 py-2 rounded-full transition-colors">
-                + Nuevo sorteo
+            <button id="headerHomeBtn" onclick="app.goToWelcome()" class="hidden text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3.5 py-2 rounded-full transition-colors">
+                🏠 Inicio Organizador
             </button>
         </div>
     </header>
@@ -183,19 +183,92 @@
     <main class="w-full max-w-3xl mx-auto px-4 py-6 sm:py-10 flex-grow flex flex-col justify-center">
 
         <!-- =========================================================
+             VISTA 0: BIENVENIDA EXCLUSIVA DEL ORGANIZADOR
+             ========================================================= -->
+        <section id="viewWelcome" class="view-section view-active">
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl shadow-rose-900/5 border border-rose-100 p-6 sm:p-10">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 mx-auto mb-4 rounded-3xl bg-gradient-to-br from-rose-500 to-amber-500 text-white flex items-center justify-center text-4xl shadow-lg shadow-rose-500/25">
+                        👑
+                    </div>
+                    <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold uppercase tracking-wider mb-3">
+                        🛡️ Espacio Exclusivo para Organizadores
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl font-bold text-stone-900 mb-3">
+                        ¡Bienvenido al Sorteo de Amigo Invisible!
+                    </h1>
+                    <p class="text-stone-500 text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
+                        Desde acá podés crear un sorteo nuevo, sumar participantes si alguien se suma tarde, controlar quiénes ya entraron a ver su resultado y descubrir todas las parejas cuando llegue la fecha del evento.
+                    </p>
+                </div>
+
+                <!-- Tarjetas de beneficios / funciones para el organizador -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
+                    <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-100 text-center">
+                        <div class="text-2xl mb-1.5">🔗</div>
+                        <div class="font-bold text-stone-800 text-sm mb-1">Link limpio</div>
+                        <p class="text-xs text-stone-500">Los participantes solo ven su tablero con PIN y el botón para copiar el enlace.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-100 text-center">
+                        <div class="text-2xl mb-1.5">👀</div>
+                        <div class="font-bold text-stone-800 text-sm mb-1">Control en vivo</div>
+                        <p class="text-xs text-stone-500">Chequeá quiénes ya ingresaron y sumá participantes tarde con tu PIN.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100 text-center">
+                        <div class="text-2xl mb-1.5">📅</div>
+                        <div class="font-bold text-stone-800 text-sm mb-1">Revelación final</div>
+                        <p class="text-xs text-stone-500">Configurá la fecha del festejo para ver quién le tocó a cada uno al cumplirse.</p>
+                    </div>
+                </div>
+
+                <!-- Botón principal para armar sorteo -->
+                <button
+                    type="button"
+                    onclick="app.openSetupView()"
+                    class="w-full py-4 px-6 rounded-2xl btn-festive text-white font-display font-bold text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2 mb-4"
+                >
+                    <span>✨ Armar un Nuevo Sorteo</span>
+                </button>
+
+                <!-- Sorteos Guardados del Organizador -->
+                <div id="welcomeSavedDrawsSection" class="hidden mt-8 pt-6 border-t border-stone-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">
+                            📂 Tus sorteos creados (Panel de Control)
+                        </h2>
+                        <span id="welcomeSavedDrawsCount" class="text-xs font-semibold text-stone-400"></span>
+                    </div>
+                    <div id="welcomeSavedDrawsList" class="space-y-2.5">
+                        <!-- Se renderiza dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
              VISTA 1: CREACIÓN Y CONFIGURACIÓN DEL SORTEO (ORGANIZADOR)
              ========================================================= -->
-        <section id="viewSetup" class="view-section view-active">
+        <section id="viewSetup" class="view-section view-hidden">
             <div class="bg-white/90 backdrop-blur-md rounded-3xl shadow-xl shadow-rose-900/5 border border-rose-100 p-6 sm:p-10">
+                <div class="flex items-center justify-between mb-4">
+                    <button
+                        type="button"
+                        onclick="app.goToWelcome()"
+                        class="text-xs sm:text-sm font-semibold text-stone-500 hover:text-rose-600 flex items-center gap-1 transition-colors"
+                    >
+                        ← Volver a bienvenida
+                    </button>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-600 text-xs font-bold uppercase tracking-wider">
+                        ✨ Configurar Sorteo
+                    </span>
+                </div>
+
                 <div class="text-center mb-8">
-                    <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-rose-50 text-rose-600 text-xs font-bold uppercase tracking-wider mb-3">
-                        ✨ Paso 1 de 2
-                    </div>
                     <h1 class="text-3xl sm:text-4xl font-bold text-stone-900 mb-2">
                         Armá tu Amigo Invisible
                     </h1>
                     <p class="text-stone-500 text-sm sm:text-base max-w-md mx-auto">
-                        Cargá el festejo, sumá a los participantes y generá el link mágico para compartir.
+                        Completá los datos del evento, la fecha de revelación y sumá a los participantes.
                     </p>
                 </div>
 
@@ -213,6 +286,21 @@
                         placeholder="Ej: Navidad en Familia, Cena de Oficina..."
                         maxlength="50"
                         class="w-full px-4 py-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all text-base"
+                    >
+                </div>
+
+                <!-- Fecha y Hora de Revelación Final -->
+                <div class="mb-6">
+                    <label for="revealDateInput" class="block text-sm font-bold text-stone-700 mb-1.5">
+                        📅 Fecha y hora para ver quién le tocó a cada uno
+                    </label>
+                    <p class="text-xs text-stone-500 mb-2">
+                        Cuando se cumpla esta fecha y hora, vos como organizador vas a poder ver todas las parejas del sorteo.
+                    </p>
+                    <input
+                        type="datetime-local"
+                        id="revealDateInput"
+                        class="w-full px-4 py-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all text-sm sm:text-base"
                     >
                 </div>
 
@@ -295,14 +383,14 @@
                     </div>
                 </div>
 
-                <!-- PIN del Organizador (para sumar gente tarde si hace falta) -->
+                <!-- PIN del Organizador -->
                 <div class="mb-7 p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <label for="organizerPinInput" class="block text-sm font-bold text-stone-800">
-                            🛡️ PIN de organizador <span class="text-stone-500 font-normal">(4 números)</span>
+                            🛡️ Tu PIN de organizador <span class="text-stone-500 font-normal">(4 números)</span>
                         </label>
                         <p class="text-xs text-stone-500 mt-0.5">
-                            Te sirve por si más adelante necesitás sumar participantes tarde.
+                            Guardalo: te permite sumar participantes tarde y ver el resultado general al cumplirse la fecha.
                         </p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
@@ -341,86 +429,165 @@
                 <p id="minParticipantsWarning" class="text-center text-xs text-stone-400 mt-2.5">
                     Faltan 3 participantes para habilitar el sorteo
                 </p>
-
-                <!-- Sorteos Guardados en este navegador -->
-                <div id="savedDrawsSection" class="hidden mt-8 pt-6 border-t border-stone-100">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400">
-                            📂 Tus sorteos guardados
-                        </h3>
-                        <span id="savedDrawsCount" class="text-xs font-semibold text-stone-400"></span>
-                    </div>
-                    <div id="savedDrawsList" class="space-y-2.5">
-                        <!-- Se renderiza dinámicamente -->
-                    </div>
-                </div>
             </div>
         </section>
 
         <!-- =========================================================
-             VISTA 2: LINK GENERADO PARA COMPARTIR
+             VISTA 2: PANEL DE CONTROL DEL ORGANIZADOR (POST-SORTEO)
              ========================================================= -->
-        <section id="viewShare" class="view-section view-hidden">
-            <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl shadow-rose-900/5 border border-rose-100 p-6 sm:p-10 text-center">
-                <div class="w-16 h-16 mx-auto mb-4 rounded-3xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl shadow-inner">
-                    🎉
-                </div>
-                <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider mb-2">
-                    ✅ ¡Sorteo realizado en secreto!
-                </div>
-                <h2 id="shareEventTitle" class="text-2xl sm:text-3xl font-bold text-stone-900 mb-2">
-                    Amigo Invisible
-                </h2>
-                <p class="text-stone-500 text-sm sm:text-base max-w-md mx-auto mb-5">
-                    Nadie sabe qué le tocó a quién. Compartí este link en el grupo para que cada uno descubra su amigo invisible:
-                </p>
-
-                <!-- Resumen de presupuesto si existe -->
-                <div id="shareBudgetBadge" class="hidden inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-semibold mb-6">
-                </div>
-
-                <!-- Caja del enlace -->
-                <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3 sm:p-4 mb-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                    <input
-                        type="text"
-                        id="shareUrlInput"
-                        readonly
-                        class="w-full bg-transparent text-xs sm:text-sm text-stone-600 font-mono focus:outline-none truncate px-2 py-1.5"
-                    >
+        <section id="viewOrganizerDashboard" class="view-section view-hidden">
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl shadow-rose-900/5 border border-rose-100 p-6 sm:p-10">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
                     <button
                         type="button"
-                        onclick="app.copyShareLink()"
-                        class="px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs sm:text-sm shrink-0 transition-colors flex items-center justify-center gap-1.5"
+                        onclick="app.goToWelcome()"
+                        class="text-xs sm:text-sm font-semibold text-stone-500 hover:text-rose-600 flex items-center gap-1 transition-colors"
                     >
-                        📋 Copiar link
+                        ← Todos mis sorteos
                     </button>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold uppercase tracking-wider">
+                        🛡️ Panel del Organizador
+                    </span>
                 </div>
 
-                <!-- Botones de acción rápidos -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-                    <button
-                        type="button"
-                        onclick="app.shareViaWhatsApp()"
-                        class="py-3.5 px-5 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2"
-                    >
-                        <span>💬 Enviar por WhatsApp</span>
-                    </button>
-                    <button
-                        type="button"
-                        onclick="app.goToParticipantsBoard()"
-                        class="py-3.5 px-5 rounded-2xl btn-festive text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2"
-                    >
-                        <span>🎁 Ir al tablero del sorteo</span>
-                    </button>
+                <div class="text-center mb-6">
+                    <h2 id="orgDashTitle" class="text-2xl sm:text-3xl font-bold text-stone-900 mb-1.5">
+                        Amigo Invisible
+                    </h2>
+                    <div class="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-stone-500">
+                        <span id="orgDashPinBadge" class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-semibold"></span>
+                        <span id="orgDashBudgetBadge" class="hidden px-3 py-1 rounded-full bg-stone-100 text-stone-700 font-semibold"></span>
+                    </div>
                 </div>
 
-                <button
-                    type="button"
-                    onclick="app.resetToSetup()"
-                    class="text-xs sm:text-sm text-stone-400 hover:text-stone-600 font-medium underline underline-offset-4"
-                >
-                    ← Volver o armar otro sorteo
-                </button>
+                <!-- Bloque 1: Compartir enlace con participantes -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-rose-50/60 border border-rose-200/80 mb-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-stone-800 text-sm sm:text-base">
+                            📤 Enlace para enviar a los participantes
+                        </h3>
+                        <span class="text-xs font-semibold text-rose-600">Solo vista participante</span>
+                    </div>
+                    <p class="text-xs text-stone-500 mb-3">
+                        Compartí este link en el grupo. Cada uno verá solo los nombres para entrar con su PIN y copiar el enlace.
+                    </p>
+                    <div class="bg-white border border-rose-200 rounded-xl p-2.5 mb-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <input
+                            type="text"
+                            id="orgShareUrlInput"
+                            readonly
+                            class="w-full bg-transparent text-xs text-stone-600 font-mono focus:outline-none truncate px-2 py-1"
+                        >
+                        <button
+                            type="button"
+                            onclick="app.copyOrgShareLink()"
+                            class="px-3.5 py-2 rounded-lg bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs shrink-0 transition-colors"
+                        >
+                            📋 Copiar link
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button
+                            type="button"
+                            onclick="app.shareViaWhatsApp()"
+                            class="py-3 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-500/20 transition-all flex items-center justify-center gap-1.5"
+                        >
+                            💬 Enviar por WhatsApp
+                        </button>
+                        <button
+                            type="button"
+                            onclick="app.openParticipantViewAsOrganizer()"
+                            class="py-3 px-4 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5"
+                        >
+                            🎁 Ver mi propio sorteo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bloque 2: Control de Participantes y Sumar Tarde -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 border border-stone-200/80 mb-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="font-bold text-stone-800 text-sm sm:text-base">
+                                👀 Control de ingresos al sorteo
+                            </h3>
+                            <p id="orgProgressSummary" class="text-xs text-stone-500">
+                                Verificando quiénes ya entraron...
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onclick="app.refreshOrganizerStatus()"
+                                class="px-3 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-xs font-bold text-stone-700 transition-colors"
+                                title="Actualizar estado"
+                            >
+                                🔄 Actualizar
+                            </button>
+                            <button
+                                type="button"
+                                onclick="app.openLateAddModal()"
+                                class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition-colors"
+                            >
+                                ➕ Sumar participante
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="orgParticipantsStatusList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- Lista de estado de cada participante -->
+                    </div>
+                </div>
+
+                <!-- Bloque 3: Fecha de revelación y Resultados Generales -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="font-bold text-stone-800 text-sm sm:text-base">
+                                📅 Revelación general del sorteo
+                            </h3>
+                            <p id="orgRevealDateStatus" class="text-xs text-stone-600 mt-0.5">
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="app.openEditDateModal()"
+                            class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-xs font-bold text-amber-800 transition-colors"
+                        >
+                            ✏️ Cambiar fecha
+                        </button>
+                    </div>
+
+                    <!-- Estado bloqueado hasta la fecha -->
+                    <div id="orgResultsLockedBox" class="p-4 rounded-xl bg-white/80 border border-amber-200/80 text-center">
+                        <div class="text-2xl mb-1">⏳</div>
+                        <p class="text-xs sm:text-sm font-semibold text-stone-700">
+                            Los resultados generales permanecen ocultos hasta que se cumpla la fecha y hora programada.
+                        </p>
+                        <p id="orgCountdownText" class="text-xs text-amber-700 font-bold mt-1"></p>
+                    </div>
+
+                    <!-- Estado desbloqueado cuando se cumple la fecha -->
+                    <div id="orgResultsUnlockedBox" class="hidden">
+                        <div class="mb-3 flex items-center justify-between">
+                            <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
+                                ✅ ¡Fecha cumplida! Resultados disponibles
+                            </span>
+                            <button
+                                id="toggleRevealTableBtn"
+                                type="button"
+                                onclick="app.toggleOrganizerFullResults()"
+                                class="px-4 py-2 rounded-xl btn-festive text-white text-xs font-bold"
+                            >
+                                👁️ Ver quién le tocó a cada uno
+                            </button>
+                        </div>
+
+                        <div id="orgFullResultsTable" class="hidden mt-3 space-y-2">
+                            <!-- Parejas reveladas -->
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -450,22 +617,23 @@
                     <!-- Tarjetas generadas por JS -->
                 </div>
 
-                <!-- Pie del tablero con acciones útiles -->
-                <div class="pt-5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                <!-- Pie del tablero: SOLO copiar enlace del sorteo (y volver al panel si el organizador entró desde su panel) -->
+                <div class="pt-5 border-t border-stone-100 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm">
                     <button
                         type="button"
                         onclick="app.copyCurrentLink()"
-                        class="text-stone-500 hover:text-rose-600 font-semibold flex items-center gap-1.5 transition-colors"
+                        class="px-5 py-2.5 rounded-xl bg-stone-100 hover:bg-rose-50 text-stone-700 hover:text-rose-600 font-bold flex items-center gap-2 transition-colors"
                     >
                         🔗 Copiar enlace del sorteo
                     </button>
 
                     <button
+                        id="backToOrgPanelBtn"
                         type="button"
-                        onclick="app.openLateAddModal()"
-                        class="text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 font-semibold px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5"
+                        onclick="app.returnToOrganizerDashboard()"
+                        class="hidden px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold flex items-center gap-1.5 transition-colors"
                     >
-                        ➕ Sumar participante tarde
+                        🛡️ Volver a mi Panel de Organizador
                     </button>
                 </div>
             </div>
@@ -594,18 +762,18 @@
     </div>
 
     <!-- =========================================================
-         MODAL PARA SUMAR PARTICIPANTE TARDE (CON PIN ORGANIZADOR)
+         MODAL PARA SUMAR PARTICIPANTE TARDE (SOLO PANEL ORGANIZADOR)
          ========================================================= -->
     <div id="lateAddModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-amber-100 text-center">
             <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl">
-                🛡️
+                ➕
             </div>
             <h3 class="font-display text-xl font-bold text-stone-900 mb-1">
                 Sumar participante tarde
             </h3>
             <p class="text-stone-500 text-xs sm:text-sm mb-4">
-                Ingresá el PIN de organizador y el nombre de la persona que se suma. Se generará un link actualizado para compartir.
+                Ingresá tu PIN de organizador y el nombre de la persona que se suma. Se actualizará el sorteo y el enlace para compartir.
             </p>
 
             <div class="space-y-3 mb-5 text-left">
@@ -645,6 +813,46 @@
                 <button
                     type="button"
                     onclick="app.closeLateAddModal()"
+                    class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-semibold text-sm transition-colors"
+                >
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL PARA EDITAR FECHA DE REVELACIÓN (ORGANIZADOR)
+         ========================================================= -->
+    <div id="editDateModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-amber-100 text-center">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl">
+                📅
+            </div>
+            <h3 class="font-display text-xl font-bold text-stone-900 mb-1">
+                Fecha de revelación
+            </h3>
+            <p class="text-stone-500 text-xs sm:text-sm mb-4">
+                Elegí cuándo querés que se habilite la vista general de quién le tocó a cada participante.
+            </p>
+            <div class="mb-5 text-left">
+                <input
+                    type="datetime-local"
+                    id="editRevealDateInput"
+                    class="w-full py-3 px-3.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-800 focus:outline-none focus:border-amber-500 text-sm"
+                >
+            </div>
+            <div class="flex flex-col gap-2">
+                <button
+                    type="button"
+                    onclick="app.saveEditedRevealDate()"
+                    class="w-full py-3.5 px-4 rounded-2xl btn-festive text-white font-bold text-sm"
+                >
+                    💾 Guardar fecha
+                </button>
+                <button
+                    type="button"
+                    onclick="app.closeEditDateModal()"
                     class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-semibold text-sm transition-colors"
                 >
                     Cancelar
@@ -750,15 +958,17 @@
                 participants: [],
                 drawData: null,
                 selectedGiverIndex: null,
-                pendingDeleteId: null
+                pendingDeleteId: null,
+                isParticipantLinkMode: false,
+                isOrganizerFullTableVisible: false
             },
 
-            STORAGE_KEY: 'amigo_invisible_backup_v1',
             SAVED_DRAWS_KEY: 'amigo_invisible_draws_v1',
-            TAB_DRAW_KEY: 'amigo_invisible_tab_draw_v1',
+            TAB_ORG_DRAW_KEY: 'amigo_invisible_tab_org_draw_v1',
             CLOUD_SYNC_BASE: 'https://ntfy.sh',
             remotePins: {},
             isSyncingPins: false,
+            dateCheckInterval: null,
 
             /**
              * Identificador único del canal en la nube para sincronizar candados entre navegadores
@@ -815,6 +1025,10 @@
                     if (viewParticipants && !viewParticipants.classList.contains('view-hidden')) {
                         this.renderParticipantsBoard();
                     }
+                    const viewOrg = document.getElementById('viewOrganizerDashboard');
+                    if (viewOrg && !viewOrg.classList.contains('view-hidden')) {
+                        this.renderOrganizerDashboard();
+                    }
                 }
             },
 
@@ -836,21 +1050,21 @@
             },
 
             /**
-             * Persistencia independiente por pestaña (sessionStorage) para poder abrir varios sorteos a la vez
+             * Persistencia de sesión de organizador por pestaña
              */
-            saveTabDrawState(drawData) {
+            saveTabOrgDraw(drawData) {
                 try {
                     if (drawData) {
-                        sessionStorage.setItem(this.TAB_DRAW_KEY, JSON.stringify(drawData));
+                        sessionStorage.setItem(this.TAB_ORG_DRAW_KEY, JSON.stringify(drawData));
                     } else {
-                        sessionStorage.removeItem(this.TAB_DRAW_KEY);
+                        sessionStorage.removeItem(this.TAB_ORG_DRAW_KEY);
                     }
                 } catch (e) {}
             },
 
-            loadTabDrawState() {
+            loadTabOrgDraw() {
                 try {
-                    const raw = sessionStorage.getItem(this.TAB_DRAW_KEY);
+                    const raw = sessionStorage.getItem(this.TAB_ORG_DRAW_KEY);
                     if (!raw) return null;
                     const parsed = JSON.parse(raw);
                     return (parsed && Array.isArray(parsed.names) && Array.isArray(parsed.pairs)) ? parsed : null;
@@ -869,30 +1083,51 @@
                     pInput.name = `p_field_${Math.random().toString(36).slice(2, 8)}`;
                 }
 
+                this.setDefaultRevealDate();
                 this.generateRandomOrgPin(true);
                 this.bindSavedDrawsEvents();
                 this.renderSavedDrawsList();
 
-                // Enrutar según URL o estado de pestaña
                 this.routeFromUrl();
 
                 window.addEventListener('hashchange', () => {
                     this.routeFromUrl();
                 });
 
-                // Re-sincronizar candados cuando el usuario vuelve a la pestaña
                 document.addEventListener('visibilitychange', () => {
                     if (!document.hidden && this.state.drawData) {
                         this.syncRemotePins();
                     }
                 });
+
+                // Chequeo periódico cada 15s por si se cumple la fecha de revelación mientras el organizador está mirando
+                this.dateCheckInterval = setInterval(() => {
+                    const viewOrg = document.getElementById('viewOrganizerDashboard');
+                    if (viewOrg && !viewOrg.classList.contains('view-hidden') && this.state.drawData) {
+                        this.updateOrganizerRevealSection();
+                    }
+                }, 15000);
+            },
+
+            setDefaultRevealDate() {
+                const input = document.getElementById('revealDateInput');
+                if (!input) return;
+                const d = new Date();
+                d.setDate(d.getDate() + 1);
+                d.setHours(21, 0, 0, 0);
+                input.value = this.toLocalDateTimeInputValue(d);
+            },
+
+            toLocalDateTimeInputValue(dateObj) {
+                const pad = n => String(n).padStart(2, '0');
+                return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
             },
 
             /**
-             * Cambia entre las vistas principales con transición suave
+             * Cambia entre las vistas principales
              */
             switchView(viewId) {
-                const views = ['viewSetup', 'viewShare', 'viewParticipants', 'viewReveal'];
+                const views = ['viewWelcome', 'viewSetup', 'viewOrganizerDashboard', 'viewParticipants', 'viewReveal'];
                 views.forEach(id => {
                     const el = document.getElementById(id);
                     if (!el) return;
@@ -905,18 +1140,39 @@
                     }
                 });
 
-                const headerBtn = document.getElementById('headerNewDrawBtn');
-                if (headerBtn) {
-                    if (viewId === 'viewSetup') {
-                        headerBtn.classList.add('hidden');
-                    } else {
-                        headerBtn.classList.remove('hidden');
+                const homeBtn = document.getElementById('headerHomeBtn');
+                const subtitleEl = document.getElementById('headerSubtitle');
+
+                if (this.state.isParticipantLinkMode) {
+                    if (homeBtn) homeBtn.classList.add('hidden');
+                    if (subtitleEl) subtitleEl.textContent = 'Sorteo Interactivo';
+                } else {
+                    if (subtitleEl) subtitleEl.textContent = 'Portal del Organizador';
+                    if (homeBtn) {
+                        if (viewId === 'viewWelcome') {
+                            homeBtn.classList.add('hidden');
+                        } else {
+                            homeBtn.classList.remove('hidden');
+                        }
                     }
                 }
             },
 
+            handleHeaderBrandClick() {
+                if (this.state.isParticipantLinkMode) {
+                    if (this.state.drawData) {
+                        this.renderParticipantsBoard();
+                        this.switchView('viewParticipants');
+                    }
+                } else {
+                    this.goToWelcome();
+                }
+            },
+
             /**
-             * Lee el hash de la URL (#data=...) o el estado de la pestaña activa
+             * Enrutamiento:
+             * - Si la URL trae #data=..., abre el modo PARTICIPANTE limpio (sin opciones de organizador).
+             * - Si no trae #data=..., abre la BIENVENIDA DE ORGANIZADOR (o su panel activo).
              */
             routeFromUrl() {
                 const hash = window.location.hash || '';
@@ -925,9 +1181,8 @@
                 if (match && match[1]) {
                     const decoded = this.decodeDrawPayload(match[1]);
                     if (decoded && Array.isArray(decoded.names) && Array.isArray(decoded.pairs) && decoded.names.length >= 3) {
+                        this.state.isParticipantLinkMode = true;
                         this.state.drawData = decoded;
-                        this.saveTabDrawState(decoded);
-                        this.saveDrawToHistory(decoded);
                         if (decoded.title) {
                             document.title = `Amigo Invisible - ${decoded.title}`;
                         }
@@ -941,20 +1196,49 @@
                     }
                 }
 
-                // Si no hay hash pero esta pestaña ya tenía un sorteo abierto
-                const tabDraw = this.loadTabDrawState();
-                if (tabDraw && tabDraw.names && tabDraw.names.length >= 3) {
-                    this.state.drawData = tabDraw;
-                    if (tabDraw.title) {
-                        document.title = `Amigo Invisible - ${tabDraw.title}`;
-                    }
+                this.state.isParticipantLinkMode = false;
+                const tabOrgDraw = this.loadTabOrgDraw();
+                if (tabOrgDraw && tabOrgDraw.names && tabOrgDraw.names.length >= 3) {
+                    this.state.drawData = tabOrgDraw;
                     this.remotePins = {};
-                    this.renderParticipantsBoard();
-                    this.switchView('viewParticipants');
+                    this.renderOrganizerDashboard();
+                    this.switchView('viewOrganizerDashboard');
                     this.syncRemotePins();
                     return;
                 }
 
+                this.renderSavedDrawsList();
+                this.switchView('viewWelcome');
+            },
+
+            goToWelcome() {
+                this.state.isParticipantLinkMode = false;
+                this.state.drawData = null;
+                this.state.selectedGiverIndex = null;
+                this.state.isOrganizerFullTableVisible = false;
+                this.saveTabOrgDraw(null);
+                try {
+                    const baseUrl = window.location.href.split('#')[0];
+                    window.history.replaceState(null, '', baseUrl);
+                } catch (e) {}
+                document.title = 'Amigo Invisible - Panel del Organizador';
+                this.renderSavedDrawsList();
+                this.switchView('viewWelcome');
+            },
+
+            openSetupView() {
+                this.state.participants = [];
+                document.getElementById('eventNameInput').value = '';
+                document.getElementById('budgetMinInput').value = '';
+                document.getElementById('budgetMaxInput').value = '';
+                const pInput = document.getElementById('participantInput');
+                if (pInput) {
+                    pInput.value = '';
+                    pInput.name = `p_field_${Math.random().toString(36).slice(2, 8)}`;
+                }
+                this.setDefaultRevealDate();
+                this.generateRandomOrgPin(true);
+                this.renderParticipantsList();
                 this.switchView('viewSetup');
             },
 
@@ -988,14 +1272,17 @@
                 }
             },
 
-            buildShareUrl(drawData) {
+            /**
+             * Construye el link exclusivo para participantes (contiene el sorteo #data=...)
+             */
+            buildParticipantShareUrl(drawData) {
                 const payload = this.encodeDrawPayload(drawData);
                 const baseUrl = window.location.href.split('#')[0];
                 return `${baseUrl}#data=${payload}`;
             },
 
             /**
-             * Paso 1: Gestión de participantes y configuración
+             * Configuración de nuevo sorteo (Organizador)
              */
             generateRandomOrgPin(silent = false) {
                 const randomPin = Math.floor(1000 + Math.random() * 9000).toString();
@@ -1081,10 +1368,6 @@
                 }
             },
 
-            /**
-             * Algoritmo de Derangement (Permutación sin puntos fijos):
-             * Garantiza que nadie se toque a sí mismo y todos reciban exactamente 1 regalo.
-             */
             generateDerangement(n) {
                 const arr = Array.from({ length: n }, (_, i) => i);
                 let valid = false;
@@ -1099,7 +1382,7 @@
             },
 
             /**
-             * Ejecuta el sorteo y genera el link compartible
+             * Ejecuta el sorteo y lleva al Organizador a su Panel de Control
              */
             generateDraw() {
                 try {
@@ -1109,19 +1392,29 @@
                     }
 
                     const eventName = document.getElementById('eventNameInput').value.trim() || 'Amigo Invisible';
+                    const revealDateVal = document.getElementById('revealDateInput').value;
                     const budgetMin = document.getElementById('budgetMinInput').value.trim();
                     const budgetMax = document.getElementById('budgetMaxInput').value.trim();
                     let orgPin = document.getElementById('organizerPinInput').value.trim();
+
+                    if (!revealDateVal) {
+                        this.showToast('Elegí una fecha y hora para la revelación final.', 'error');
+                        document.getElementById('revealDateInput').focus();
+                        return;
+                    }
 
                     if (!/^\d{4}$/.test(orgPin)) {
                         orgPin = Math.floor(1000 + Math.random() * 9000).toString();
                         document.getElementById('organizerPinInput').value = orgPin;
                     }
 
+                    const revealTimestamp = new Date(revealDateVal).getTime();
                     const pairs = this.generateDerangement(this.state.participants.length);
+
                     const drawData = {
                         id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
                         createdAt: Date.now(),
+                        revealAt: revealTimestamp,
                         title: eventName,
                         names: [...this.state.participants],
                         pairs: pairs,
@@ -1130,23 +1423,210 @@
                         budgetMax: budgetMax
                     };
 
+                    this.state.isParticipantLinkMode = false;
                     this.state.drawData = drawData;
+                    this.state.isOrganizerFullTableVisible = false;
                     this.remotePins = {};
-                    this.saveTabDrawState(drawData);
+                    this.saveTabOrgDraw(drawData);
                     this.saveDrawToHistory(drawData);
 
-                    const shareUrl = this.buildShareUrl(drawData);
-                    try {
-                        window.history.replaceState(null, '', shareUrl);
-                    } catch (e) {}
-
-                    this.renderShareView(shareUrl);
-                    this.switchView('viewShare');
+                    this.renderOrganizerDashboard();
+                    this.switchView('viewOrganizerDashboard');
                     soundManager.playFanfare();
+                    this.showToast('¡Sorteo creado! Ya podés compartir el link con los participantes.', 'success');
                 } catch (err) {
                     console.error('Error al generar sorteo:', err);
                     this.showToast('Ocurrió un error al armar el sorteo. Intentá de nuevo.', 'error');
                 }
+            },
+
+            /**
+             * Renderizado y lógica del Panel de Control del Organizador
+             */
+            renderOrganizerDashboard() {
+                const data = this.state.drawData;
+                if (!data) return;
+
+                document.getElementById('orgDashTitle').textContent = data.title || 'Amigo Invisible';
+                document.getElementById('orgDashPinBadge').textContent = `🛡️ PIN Organizador: ${data.orgPin}`;
+
+                const budgetText = this.formatBudgetText(data.budgetMin, data.budgetMax);
+                const budgetBadge = document.getElementById('orgDashBudgetBadge');
+                if (budgetText) {
+                    budgetBadge.textContent = budgetText;
+                    budgetBadge.classList.remove('hidden');
+                } else {
+                    budgetBadge.classList.add('hidden');
+                }
+
+                const shareUrl = this.buildParticipantShareUrl(data);
+                document.getElementById('orgShareUrlInput').value = shareUrl;
+
+                // Estado de cada participante (quién ya entró con PIN vs pendiente)
+                let enteredCount = 0;
+                const statusHtml = data.names.map((name, idx) => {
+                    const hasEntered = Boolean(this.getSavedPin(idx));
+                    if (hasEntered) enteredCount++;
+                    return `
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-white border ${hasEntered ? 'border-emerald-200' : 'border-stone-200'}">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-7 h-7 rounded-lg ${hasEntered ? 'bg-emerald-100 text-emerald-700' : 'bg-stone-100 text-stone-500'} font-bold text-xs flex items-center justify-center shrink-0">
+                                    ${idx + 1}
+                                </span>
+                                <span class="font-bold text-stone-800 text-sm truncate">${this.escapeHtml(name)}</span>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${hasEntered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                                ${hasEntered ? '✅ Ya entró' : '⏳ Pendiente'}
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+
+                document.getElementById('orgParticipantsStatusList').innerHTML = statusHtml;
+                document.getElementById('orgProgressSummary').textContent =
+                    `${enteredCount} de ${data.names.length} participantes ya crearon su PIN y vieron su resultado.`;
+
+                this.updateOrganizerRevealSection();
+            },
+
+            updateOrganizerRevealSection() {
+                const data = this.state.drawData;
+                if (!data) return;
+
+                const revealAt = data.revealAt || 0;
+                const now = Date.now();
+                const dateFormatted = revealAt
+                    ? new Date(revealAt).toLocaleString('es-AR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    })
+                    : 'No definida';
+
+                document.getElementById('orgRevealDateStatus').textContent = `Fecha programada: ${dateFormatted} hs`;
+
+                const lockedBox = document.getElementById('orgResultsLockedBox');
+                const unlockedBox = document.getElementById('orgResultsUnlockedBox');
+
+                if (now >= revealAt) {
+                    lockedBox.classList.add('hidden');
+                    unlockedBox.classList.remove('hidden');
+                    this.renderOrganizerFullResultsTable();
+                } else {
+                    lockedBox.classList.remove('hidden');
+                    unlockedBox.classList.add('hidden');
+                    const diffMs = revealAt - now;
+                    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+                    const diffDays = Math.floor(diffHours / 24);
+                    const remHours = diffHours % 24;
+                    const diffMins = Math.max(1, Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60)));
+
+                    let timeText = '';
+                    if (diffDays > 0) {
+                        timeText = `Faltan ${diffDays} día${diffDays === 1 ? '' : 's'} y ${remHours} hora${remHours === 1 ? '' : 's'}`;
+                    } else if (diffHours > 0) {
+                        timeText = `Faltan ${diffHours} hora${diffHours === 1 ? '' : 's'} y ${diffMins} min`;
+                    } else {
+                        timeText = `Faltan ${diffMins} minuto${diffMins === 1 ? '' : 's'}`;
+                    }
+                    document.getElementById('orgCountdownText').textContent = timeText;
+                }
+            },
+
+            toggleOrganizerFullResults() {
+                this.state.isOrganizerFullTableVisible = !this.state.isOrganizerFullTableVisible;
+                this.renderOrganizerFullResultsTable();
+            },
+
+            renderOrganizerFullResultsTable() {
+                const data = this.state.drawData;
+                const tableEl = document.getElementById('orgFullResultsTable');
+                const btnEl = document.getElementById('toggleRevealTableBtn');
+                if (!data || !tableEl || !btnEl) return;
+
+                if (!this.state.isOrganizerFullTableVisible) {
+                    tableEl.classList.add('hidden');
+                    btnEl.textContent = '👁️ Ver quién le tocó a cada uno';
+                    return;
+                }
+
+                btnEl.textContent = '🙈 Ocultar lista';
+                tableEl.classList.remove('hidden');
+                tableEl.innerHTML = data.names.map((giver, idx) => {
+                    const receiver = data.names[data.pairs[idx]];
+                    return `
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-200 shadow-sm">
+                            <span class="font-bold text-stone-800 text-sm">${this.escapeHtml(giver)}</span>
+                            <span class="text-xs font-bold text-rose-500 px-2">le regala a 👉</span>
+                            <span class="font-display font-bold text-rose-600 text-base">${this.escapeHtml(receiver)}</span>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            async refreshOrganizerStatus() {
+                await this.syncRemotePins();
+                this.showToast('Estado de participantes actualizado.', 'info');
+            },
+
+            copyOrgShareLink() {
+                const input = document.getElementById('orgShareUrlInput');
+                if (!input) return;
+                input.select();
+                input.setSelectionRange(0, 99999);
+                try {
+                    document.execCommand('copy');
+                    this.showToast('¡Enlace para participantes copiado!', 'success');
+                } catch (e) {
+                    this.showToast('No se pudo copiar automáticamente.', 'error');
+                }
+            },
+
+            openParticipantViewAsOrganizer() {
+                this.renderParticipantsBoard();
+                this.switchView('viewParticipants');
+                this.syncRemotePins();
+            },
+
+            returnToOrganizerDashboard() {
+                this.renderOrganizerDashboard();
+                this.switchView('viewOrganizerDashboard');
+                this.syncRemotePins();
+            },
+
+            /**
+             * Editar fecha de revelación desde el Panel del Organizador
+             */
+            openEditDateModal() {
+                const data = this.state.drawData;
+                if (!data) return;
+                const d = data.revealAt ? new Date(data.revealAt) : new Date();
+                document.getElementById('editRevealDateInput').value = this.toLocalDateTimeInputValue(d);
+                const modal = document.getElementById('editDateModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            },
+
+            closeEditDateModal() {
+                const modal = document.getElementById('editDateModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            saveEditedRevealDate() {
+                const val = document.getElementById('editRevealDateInput').value;
+                if (!val || !this.state.drawData) {
+                    this.showToast('Seleccioná una fecha y hora válida.', 'error');
+                    return;
+                }
+                this.state.drawData.revealAt = new Date(val).getTime();
+                this.saveTabOrgDraw(this.state.drawData);
+                this.saveDrawToHistory(this.state.drawData);
+                this.closeEditDateModal();
+                this.updateOrganizerRevealSection();
+                this.showToast('Fecha de revelación actualizada.', 'success');
             },
 
             formatBudgetText(min, max) {
@@ -1156,36 +1636,8 @@
                 return '';
             },
 
-            renderShareView(shareUrl) {
-                const data = this.state.drawData;
-                document.getElementById('shareEventTitle').textContent = data.title;
-                document.getElementById('shareUrlInput').value = shareUrl;
-
-                const budgetText = this.formatBudgetText(data.budgetMin, data.budgetMax);
-                const badge = document.getElementById('shareBudgetBadge');
-                if (budgetText) {
-                    badge.textContent = budgetText;
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
-                }
-            },
-
-            copyShareLink() {
-                const input = document.getElementById('shareUrlInput');
-                if (!input) return;
-                input.select();
-                input.setSelectionRange(0, 99999);
-                try {
-                    document.execCommand('copy');
-                    this.showToast('¡Enlace copiado al portapapeles!', 'success');
-                } catch (e) {
-                    this.showToast('No se pudo copiar automáticamente. Copialo manual.', 'error');
-                }
-            },
-
             copyCurrentLink() {
-                const url = this.buildShareUrl(this.state.drawData);
+                const url = this.buildParticipantShareUrl(this.state.drawData);
                 const temp = document.createElement('textarea');
                 temp.value = url;
                 document.body.appendChild(temp);
@@ -1201,7 +1653,7 @@
 
             shareViaWhatsApp() {
                 const data = this.state.drawData;
-                const url = this.buildShareUrl(data);
+                const url = this.buildParticipantShareUrl(data);
                 const budgetLine = this.formatBudgetText(data.budgetMin, data.budgetMax);
                 const message = [
                     `🎁 *${data.title}* — ¡Ya está listo el sorteo de Amigo Invisible!`,
@@ -1214,14 +1666,8 @@
                 window.open(waUrl, '_blank', 'noopener,noreferrer');
             },
 
-            goToParticipantsBoard() {
-                this.renderParticipantsBoard();
-                this.switchView('viewParticipants');
-                this.syncRemotePins();
-            },
-
             /**
-             * Historial de sorteos guardados en localStorage
+             * Historial de sorteos guardados del Organizador
              */
             getSavedDrawsList() {
                 try {
@@ -1249,7 +1695,7 @@
             },
 
             bindSavedDrawsEvents() {
-                const container = document.getElementById('savedDrawsList');
+                const container = document.getElementById('welcomeSavedDrawsList');
                 if (!container) return;
                 container.addEventListener('click', (e) => {
                     const openBtn = e.target.closest('[data-action="open-draw"]');
@@ -1267,9 +1713,9 @@
             },
 
             renderSavedDrawsList() {
-                const section = document.getElementById('savedDrawsSection');
-                const listEl = document.getElementById('savedDrawsList');
-                const countEl = document.getElementById('savedDrawsCount');
+                const section = document.getElementById('welcomeSavedDrawsSection');
+                const listEl = document.getElementById('welcomeSavedDrawsList');
+                const countEl = document.getElementById('welcomeSavedDrawsCount');
                 if (!section || !listEl) return;
 
                 const list = this.getSavedDrawsList();
@@ -1280,7 +1726,7 @@
                 }
 
                 section.classList.remove('hidden');
-                if (countEl) countEl.textContent = `${list.length} guardado${list.length === 1 ? '' : 's'}`;
+                if (countEl) countEl.textContent = `${list.length} sorteo${list.length === 1 ? '' : 's'}`;
 
                 listEl.innerHTML = list.map(draw => {
                     const dateStr = draw.createdAt
@@ -1291,7 +1737,7 @@
                             <div class="min-w-0">
                                 <div class="font-bold text-stone-800 text-sm truncate">${this.escapeHtml(draw.title || 'Amigo Invisible')}</div>
                                 <div class="text-xs text-stone-400">
-                                    ${draw.names.length} participantes ${dateStr ? `· ${dateStr}` : ''}
+                                    ${draw.names.length} participantes ${dateStr ? `· Creado ${dateStr}` : ''}
                                 </div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -1299,9 +1745,9 @@
                                     type="button"
                                     data-action="open-draw"
                                     data-draw-id="${this.escapeHtml(draw.id)}"
-                                    class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-rose-600 font-bold text-xs transition-colors"
+                                    class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 border border-stone-200 hover:border-rose-300 text-rose-600 font-bold text-xs transition-colors"
                                 >
-                                    Abrir sorteo
+                                    Abrir panel
                                 </button>
                                 <button
                                     type="button"
@@ -1326,15 +1772,13 @@
                     this.showToast('No se encontró ese sorteo guardado.', 'error');
                     return;
                 }
+                this.state.isParticipantLinkMode = false;
                 this.state.drawData = found;
+                this.state.isOrganizerFullTableVisible = false;
                 this.remotePins = {};
-                this.saveTabDrawState(found);
-                const url = this.buildShareUrl(found);
-                try {
-                    window.history.replaceState(null, '', url);
-                } catch (e) {}
-                this.renderParticipantsBoard();
-                this.switchView('viewParticipants');
+                this.saveTabOrgDraw(found);
+                this.renderOrganizerDashboard();
+                this.switchView('viewOrganizerDashboard');
                 this.syncRemotePins();
             },
 
@@ -1369,7 +1813,7 @@
             },
 
             /**
-             * PASO 3: Tablero de Participantes con PIN Secreto de 4 Dígitos
+             * Tablero de Participantes (Link Compartido)
              */
             getDrawFingerprint() {
                 const data = this.state.drawData;
@@ -1411,6 +1855,16 @@
                     badge.classList.remove('hidden');
                 } else {
                     badge.classList.add('hidden');
+                }
+
+                // Mostrar botón para volver al panel solo si el organizador entró desde su sesión (no desde el link de participante)
+                const backToOrgBtn = document.getElementById('backToOrgPanelBtn');
+                if (backToOrgBtn) {
+                    if (!this.state.isParticipantLinkMode) {
+                        backToOrgBtn.classList.remove('hidden');
+                    } else {
+                        backToOrgBtn.classList.add('hidden');
+                    }
                 }
 
                 const avatarColors = [
@@ -1460,7 +1914,6 @@
                 const data = this.state.drawData;
                 const giverName = data.names[index];
 
-                // Verificar si otro navegador acaba de registrar un PIN antes de abrir el modal
                 await this.syncRemotePins();
                 const existingPin = this.getSavedPin(index);
 
@@ -1507,7 +1960,6 @@
                     return;
                 }
 
-                // Sincronizar una vez más para evitar que dos personas creen PIN distinto al mismo tiempo
                 await this.syncRemotePins();
                 const existingPin = this.getSavedPin(index);
                 if (existingPin) {
@@ -1528,7 +1980,7 @@
             },
 
             /**
-             * PASO 4: Animación de bolillero y revelación del destinatario
+             * Animación de bolillero y revelación del destinatario
              */
             startBingoReveal() {
                 const data = this.state.drawData;
@@ -1600,7 +2052,7 @@
             },
 
             /**
-             * Sumar participante tarde con PIN de organizador
+             * Sumar participante tarde (exclusivo desde el Panel del Organizador)
              */
             openLateAddModal() {
                 document.getElementById('lateOrgPinInput').value = '';
@@ -1645,6 +2097,7 @@
                 const updatedData = {
                     id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
                     createdAt: Date.now(),
+                    revealAt: oldData.revealAt,
                     title: oldData.title,
                     names: newNames,
                     pairs: newPairs,
@@ -1654,51 +2107,14 @@
                 };
 
                 this.state.drawData = updatedData;
+                this.state.isOrganizerFullTableVisible = false;
                 this.remotePins = {};
-                this.saveTabDrawState(updatedData);
+                this.saveTabOrgDraw(updatedData);
                 this.saveDrawToHistory(updatedData);
 
-                const newUrl = this.buildShareUrl(updatedData);
-                try {
-                    window.history.replaceState(null, '', newUrl);
-                } catch (e) {}
-
                 this.closeLateAddModal();
-                this.renderShareView(newUrl);
-                this.switchView('viewShare');
-                this.showToast(`¡${newName} sumado! Compartí el nuevo enlace actualizado.`, 'success');
-            },
-
-            /**
-             * Volver a pantalla inicial para armar un sorteo nuevo
-             */
-            resetToSetup() {
-                this.state.drawData = null;
-                this.state.participants = [];
-                this.state.selectedGiverIndex = null;
-                this.remotePins = {};
-                this.saveTabDrawState(null);
-
-                document.getElementById('eventNameInput').value = '';
-                document.getElementById('budgetMinInput').value = '';
-                document.getElementById('budgetMaxInput').value = '';
-                const pInput = document.getElementById('participantInput');
-                if (pInput) {
-                    pInput.value = '';
-                    pInput.name = `p_field_${Math.random().toString(36).slice(2, 8)}`;
-                }
-
-                this.generateRandomOrgPin(true);
-                this.renderParticipantsList();
-                this.renderSavedDrawsList();
-
-                try {
-                    const baseUrl = window.location.href.split('#')[0];
-                    window.history.replaceState(null, '', baseUrl);
-                } catch (e) {}
-
-                document.title = 'Amigo Invisible - Sorteo Interactivo';
-                this.switchView('viewSetup');
+                this.renderOrganizerDashboard();
+                this.showToast(`¡${newName} sumado! Recordá compartir el nuevo enlace actualizado.`, 'success');
             },
 
             /**
