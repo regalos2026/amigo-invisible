@@ -642,7 +642,7 @@
                     <!-- Cuenta regresiva en vivo para todos los participantes -->
                     <div id="participantCountdownBox" class="hidden mt-4 max-w-md mx-auto p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 border border-rose-200/80 shadow-sm">
                         <p id="participantCountdownLabel" class="text-[11px] font-bold uppercase tracking-wider text-rose-600 mb-2">
-                            ⏳ Tiempo restante para el intercambio
+                            Faltan
                         </p>
                         <div id="participantCountdownGrid" class="grid grid-cols-4 gap-2">
                             <div class="bg-white rounded-xl py-2 px-1 border border-rose-100 shadow-xs">
@@ -709,6 +709,53 @@
                     <h2 class="text-2xl sm:text-3xl font-bold text-stone-900 mb-8">
                         Mezclando los papelitos 🎲
                     </h2>
+
+                    <div class="w-44 h-44 sm:w-52 sm:h-52 mx-auto rounded-full bingo-drum shake-drum flex items-center justify-center p-4 mb-6">
+                        <span id="rouletteNameDisplay" class="font-display font-bold text-2xl sm:text-3xl text-rose-600 text-center break-words">
+                            🎁
+                        </span>
+                    </div>
+
+                    <p class="text-xs sm:text-sm text-stone-400">
+                        ¡Que nadie mire tu pantalla!
+                    </p>
+                </div>
+
+                <!-- Estado B: Tarjeta revelada -->
+                <div id="revealResultState" class="hidden py-4">
+                    <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold uppercase tracking-wider mb-3">
+                        🎉 ¡Ya tenés tu amigo invisible!
+                    </div>
+                    <p class="text-stone-600 text-sm sm:text-base mb-5">
+                        <strong id="resultGiverName" class="text-stone-900"></strong>, te tocó regalarle a:
+                    </p>
+
+                    <div class="reveal-card max-w-md mx-auto rounded-3xl p-7 sm:p-8 text-white mb-5">
+                        <div class="text-4xl mb-2">🎁</div>
+                        <div id="resultReceiverName" class="font-display font-bold text-3xl sm:text-4xl tracking-tight mb-2 break-words">
+                            ---
+                        </div>
+                        <p id="resultBudgetReminder" class="hidden text-xs sm:text-sm font-semibold bg-white/20 backdrop-blur-xs rounded-full px-4 py-1.5 inline-block mt-1">
+                        </p>
+                    </div>
+
+                    <p class="text-xs text-stone-400 max-w-sm mx-auto mb-6">
+                        Recordá guardar el secreto 🤫 Cuando salgas, tu nombre quedará bloqueado con tu PIN para que nadie más pueda verlo.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+                        <button
+                            type="button"
+                            onclick="app.finishAndHideResult()"
+                            class="w-full sm:w-auto flex-grow py-3.5 px-6 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-sm transition-colors"
+                        >
+                            🏠 Listo, ocultar y volver
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <!-- Footer discreto (5 clics rápidos abren el tester oculto) -->
     <footer id="appFooter" onclick="app.handleFooterSecretTap()" class="w-full max-w-4xl mx-auto px-4 py-6 text-center text-xs text-stone-400 select-none cursor-default">
@@ -2259,16 +2306,61 @@
                 this.switchView('viewParticipants');
             },
 
-            /**
-             * Sumar participante tarde (exclusivo desde el Panel del Organizador)
-             */
-            openLateAddModal() {
-                document.getElementById('lateOrgPinInput').value = '';
-                document.getElementById('lateParticipantNameInput').value = '';
-                const modal = document.getElementById('lateAddModal');
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                setTimeout(() => document.getElementById('lateOrgPinInput').focus(), 100);
+            downloadResultCardImage() {
+                const data = this.state.drawData;
+                const giverIdx = this.state.selectedGiverIndex;
+                if (!data || giverIdx === null || giverIdx === undefined) return;
+
+                const giverName = data.names[giverIdx];
+                const receiverName = data.names[data.pairs[giverIdx]];
+                const eventTitle = data.title || 'Amigo Invisible';
+                const budgetText = this.formatBudgetText(data.budgetMin, data.budgetMax);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 900;
+                canvas.height = 560;
+                const ctx = canvas.getContext('2d');
+
+                // Fondo degradado festivo
+                const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                grad.addColorStop(0, '#FF4F5A');
+                grad.addColorStop(1, '#FF8E3C');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Marco blanco interno redondeado
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+                ctx.beginPath();
+                ctx.roundRect(36, 36, canvas.width - 72, canvas.height - 72, 32);
+                ctx.fill();
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#FFFBEB';
+                ctx.font = 'bold 26px sans-serif';
+                ctx.fillText(`🎁 ${eventTitle.toUpperCase()}`, canvas.width / 2, 115);
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '600 28px sans-serif';
+                ctx.fillText(`${giverName}, te tocó regalarle a:`, canvas.width / 2, 195);
+
+                ctx.font = 'bold 68px sans-serif';
+                ctx.fillText(receiverName, canvas.width / 2, 305);
+
+                if (budgetText) {
+                    ctx.fillStyle = '#FEF3C7';
+                    ctx.font = 'bold 24px sans-serif';
+                    ctx.fillText(budgetText, canvas.width / 2, 385);
+                }
+
+                ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                ctx.font = '500 20px sans-serif';
+                ctx.fillText('🤫 ¡Guardá el secreto hasta el intercambio!', canvas.width / 2, 465);
+
+                const link = document.createElement('a');
+                link.download = `amigo-invisible-${giverName.toLowerCase().replace(/\s+/g, '-')}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                this.showToast('¡Tarjeta descargada!', 'success');
             },
 
             closeLateAddModal() {
