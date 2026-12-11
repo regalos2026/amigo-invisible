@@ -1260,6 +1260,7 @@
             SAVED_DRAWS_KEY: 'amigo_invisible_draws_v1',
             TAB_ORG_DRAW_KEY: 'amigo_invisible_tab_org_draw_v1',
             CLOUD_SYNC_BASE: 'https://ntfy.sh',
+            CLOUD_DRAWS_TOPIC: 'amigo_invisible_org_draws_v1',
             remotePins: {},
             isSyncingPins: false,
 
@@ -1331,6 +1332,94 @@
                 }
             },
 
+            async publishDrawToCloud(drawData) {
+                if (!drawData || !drawData.id) return;
+                try {
+                    await fetch(`${this.CLOUD_SYNC_BASE}/${encodeURIComponent(this.CLOUD_DRAWS_TOPIC)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'save', draw: drawData, ts: Date.now() })
+                    });
+                } catch (e) {
+                    console.warn('No se pudo publicar el sorteo en la nube:', e);
+                }
+            },
+
+            async publishDeleteDrawToCloud(drawId, orgPin) {
+                if (!drawId) return;
+                try {
+                    await fetch(`${this.CLOUD_SYNC_BASE}/${encodeURIComponent(this.CLOUD_DRAWS_TOPIC)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'delete', id: drawId, orgPin: orgPin || '', ts: Date.now() })
+                    });
+                } catch (e) {
+                    console.warn('No se pudo sincronizar la eliminación en la nube:', e);
+                }
+            },
+
+            async fetchRemoteDraws() {
+                try {
+                    const res = await fetch(
+                        `${this.CLOUD_SYNC_BASE}/${encodeURIComponent(this.CLOUD_DRAWS_TOPIC)}/json?poll=1`,
+                        { cache: 'no-store' }
+                    );
+                    if (!res.ok) return this.getSavedDrawsList();
+
+                    const text = await res.text();
+                    const lines = text.trim().split('\n').filter(Boolean);
+                    const drawsMap = new Map();
+
+                    // Cargar primero lo guardado localmente
+                    this.getSavedDrawsList().forEach((d) => {
+                        if (d && d.id) drawsMap.set(d.id, d);
+                    });
+
+                    // Aplicar eventos remotos en orden
+                    for (const line of lines) {
+                        try {
+                            const evt = JSON.parse(line);
+                            if (!evt || !evt.message) continue;
+                            const payload = JSON.parse(evt.message);
+                            if (!payload) continue;
+
+                            if (payload.action === 'delete' && payload.id) {
+                                const existing = drawsMap.get(payload.id);
+                                if (!existing || !existing.orgPin || existing.orgPin === payload.orgPin) {
+                                    drawsMap.delete(payload.id);
+                                }
+                            } else if (payload.draw && payload.draw.id && Array.isArray(payload.draw.names)) {
+                                const existing = drawsMap.get(payload.draw.id);
+                                const incomingTs = payload.ts || payload.draw.createdAt || 0;
+                                const existingTs = (existing && (existing._syncedTs || existing.createdAt)) || 0;
+                                if (!existing || incomingTs >= existingTs) {
+                                    drawsMap.set(payload.draw.id, { ...payload.draw, _syncedTs: incomingTs });
+                                }
+                            }
+                        } catch (e) {}
+                    }
+
+                    const mergedList = Array.from(drawsMap.values()).slice(0, 50);
+                    try {
+                        localStorage.setItem(this.SAVED_DRAWS_KEY, JSON.stringify(mergedList));
+                    } catch (e) {}
+                    return mergedList;
+                } catch (e) {
+                    console.warn('No se pudieron descargar sorteos desde la nube:', e);
+                    return this.getSavedDrawsList();
+                }
+            },
+
+            getSavedDrawsList() {
+                try {
+                    const raw = localStorage.getItem(this.SAVED_DRAWS_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    return [];
+                }
+            },
+
             saveTabOrgDraw(drawData) {
                 try {
                     if (!drawData) {
@@ -1347,16 +1436,6 @@
                     return raw ? JSON.parse(raw) : null;
                 } catch (e) {
                     return null;
-                }
-            },
-
-            getSavedDrawsList() {
-                try {
-                    const raw = localStorage.getItem(this.SAVED_DRAWS_KEY);
-                    const parsed = raw ? JSON.parse(raw) : [];
-                    return Array.isArray(parsed) ? parsed : [];
-                } catch (e) {
-                    return [];
                 }
             },
 
@@ -1568,7 +1647,7 @@
                 modal.classList.remove('flex');
             },
 
-            verifyAndOpenMyDraw() {
+            async verifyAndOpenMyDraw() {
                 const nameInput = document.getElementById('myDrawNameInput');
                 const pinInput = document.getElementById('myDrawPinInput');
                 const rawName = (nameInput ? nameInput.value : '').trim().replace(/\s+/g, ' ');
@@ -1586,12 +1665,17 @@
                     return;
                 }
 
-                const list = this.getSavedDrawsList();
-                const found = list.find(
-                    (d) =>
-                        (d.title || '').trim().toLowerCase() === rawName.toLowerCase() &&
-                        d.orgPin === pinVal
-                );
+                const matchesDraw = (d) =>
+                    (d.title || '').trim().toLowerCase() === rawName.toLowerCase() &&
+                    d.orgPin === pinVal;
+
+                let found = this.getSavedDrawsList().find(matchesDraw);
+
+                if (!found) {
+                    this.showToast('Buscando sorteo en otros dispositivos...', 'info');
+                    const remoteList = await this.fetchRemoteDraws();
+                    found = remoteList.find(matchesDraw);
+                }
 
                 if (!found) {
                     this.showToast('No encontramos ningún sorteo con ese nombre y PIN.', 'error');
@@ -2208,6 +2292,7 @@
                     }
                     localStorage.setItem(this.SAVED_DRAWS_KEY, JSON.stringify(list.slice(0, 50)));
                 } catch (e) {}
+                this.publishDrawToCloud(drawData);
             },
 
             openSavedDraw(drawId) {
@@ -2226,6 +2311,14 @@
                 this.renderOrganizerDashboard();
                 this.switchView('viewOrganizerDashboard');
                 this.syncRemotePins();
+                this.fetchRemoteDraws().then((updatedList) => {
+                    const fresh = updatedList.find((d) => d.id === drawId);
+                    if (fresh && this.state.drawData && this.state.drawData.id === drawId) {
+                        this.state.drawData = fresh;
+                        this.saveTabOrgDraw(fresh);
+                        this.renderOrganizerDashboard();
+                    }
+                });
             },
 
             requestDeleteCurrentDraw() {
@@ -2256,9 +2349,11 @@
                 const id = this.state.pendingDeleteId;
                 if (!id) return;
                 const deletingCurrent = this.state.drawData && this.state.drawData.id === id;
+                const targetDraw = this.getSavedDrawsList().find((d) => d.id === id);
                 try {
                     const updated = this.getSavedDrawsList().filter(d => d.id !== id);
                     localStorage.setItem(this.SAVED_DRAWS_KEY, JSON.stringify(updated));
+                    this.publishDeleteDrawToCloud(id, targetDraw ? targetDraw.orgPin : '');
                     this.showToast('Sorteo eliminado.', 'info');
                 } catch (e) {}
                 this.closeDeleteDrawModal();
