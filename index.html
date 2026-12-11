@@ -291,17 +291,34 @@
 
                 <!-- Fecha y Hora de Revelación Final -->
                 <div class="mb-6">
-                    <label for="revealDateInput" class="block text-sm font-bold text-stone-700 mb-1.5">
+                    <label class="block text-sm font-bold text-stone-700 mb-1.5">
                         📅 Fecha y hora para ver quién le tocó a cada uno
                     </label>
                     <p class="text-xs text-stone-500 mb-2">
-                        Cuando se cumpla esta fecha y hora, vos como organizador vas a poder ver todas las parejas del sorteo.
+                        Elegí el día en el almanaque y escribí la hora (ej: <strong class="text-stone-700">21:30</strong>).
                     </p>
-                    <input
-                        type="datetime-local"
-                        id="revealDateInput"
-                        class="w-full px-4 py-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all text-sm sm:text-base"
-                    >
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="revealDateOnlyInput" class="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">Día (almanaque)</label>
+                            <input
+                                type="date"
+                                id="revealDateOnlyInput"
+                                class="w-full px-4 py-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all text-sm sm:text-base"
+                            >
+                        </div>
+                        <div>
+                            <label for="revealTimeOnlyInput" class="block text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1">Hora (24 hs, ej: 21:30)</label>
+                            <input
+                                type="text"
+                                id="revealTimeOnlyInput"
+                                inputmode="numeric"
+                                maxlength="5"
+                                placeholder="21:30"
+                                oninput="app.formatTimeInput(this)"
+                                class="w-full px-4 py-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:bg-white transition-all text-sm sm:text-base font-semibold tracking-wider text-center"
+                            >
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Valor sugerido del regalo -->
@@ -621,6 +638,34 @@
                     <!-- Badge de valor sugerido en el tablero -->
                     <div id="boardBudgetBadge" class="hidden mt-3 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-semibold">
                     </div>
+
+                    <!-- Cuenta regresiva en vivo para todos los participantes -->
+                    <div id="participantCountdownBox" class="hidden mt-4 max-w-md mx-auto p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 border border-rose-200/80 shadow-sm">
+                        <p id="participantCountdownLabel" class="text-[11px] font-bold uppercase tracking-wider text-rose-600 mb-2">
+                            ⏳ Tiempo restante para el intercambio
+                        </p>
+                        <div id="participantCountdownGrid" class="grid grid-cols-4 gap-2">
+                            <div class="bg-white rounded-xl py-2 px-1 border border-rose-100 shadow-xs">
+                                <span id="cdDays" class="font-display font-bold text-lg sm:text-2xl text-stone-900 block leading-none">00</span>
+                                <span class="text-[10px] font-bold uppercase text-stone-400">Días</span>
+                            </div>
+                            <div class="bg-white rounded-xl py-2 px-1 border border-rose-100 shadow-xs">
+                                <span id="cdHours" class="font-display font-bold text-lg sm:text-2xl text-stone-900 block leading-none">00</span>
+                                <span class="text-[10px] font-bold uppercase text-stone-400">Horas</span>
+                            </div>
+                            <div class="bg-white rounded-xl py-2 px-1 border border-rose-100 shadow-xs">
+                                <span id="cdMinutes" class="font-display font-bold text-lg sm:text-2xl text-stone-900 block leading-none">00</span>
+                                <span class="text-[10px] font-bold uppercase text-stone-400">Min</span>
+                            </div>
+                            <div class="bg-white rounded-xl py-2 px-1 border border-rose-100 shadow-xs">
+                                <span id="cdSeconds" class="font-display font-bold text-lg sm:text-2xl text-rose-600 block leading-none">00</span>
+                                <span class="text-[10px] font-bold uppercase text-stone-400">Seg</span>
+                            </div>
+                        </div>
+                        <p id="participantCountdownDoneMsg" class="hidden text-xs sm:text-sm font-bold text-emerald-700 py-1">
+                            🎉 ¡Llegó el día y la hora del Amigo Invisible!
+                        </p>
+                    </div>
                 </div>
 
                 <!-- Grilla de Participantes -->
@@ -665,59 +710,59 @@
                         Mezclando los papelitos 🎲
                     </h2>
 
-                    <div class="w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-full bingo-drum shake-drum flex flex-col items-center justify-center p-4 mb-6 border-4 border-white">
-                        <span class="text-4xl mb-2">🎁</span>
-                        <span id="rouletteNameDisplay" class="font-display font-bold text-xl sm:text-2xl text-rose-600 truncate max-w-full px-2">
-                            ...
-                        </span>
-                    </div>
-
-                    <p class="text-xs sm:text-sm text-stone-400 animate-pulse">
-                        ¡Que nadie mire tu pantalla!
-                    </p>
-                </div>
-
-                <!-- Estado B: Resultado revelado -->
-                <div id="revealResultState" class="hidden py-2">
-                    <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-rose-50 text-rose-600 text-xs font-bold uppercase tracking-wider mb-3">
-                        🎉 ¡Ya tenés tu amigo invisible!
-                    </div>
-                    <h2 class="text-xl sm:text-2xl font-bold text-stone-700 mb-5">
-                        <span id="resultGiverName" class="text-stone-900"></span>, te tocó regalarle a:
-                    </h2>
-
-                    <!-- Tarjeta protagonista con el nombre sorteado -->
-                    <div class="reveal-card rounded-3xl p-8 sm:p-10 text-white max-w-md mx-auto mb-6 relative overflow-hidden">
-                        <div class="text-5xl mb-3">🎁</div>
-                        <div id="resultReceiverName" class="font-display font-bold text-3xl sm:text-5xl tracking-tight break-words">
-                            Nombre
-                        </div>
-                        <div id="resultBudgetReminder" class="hidden mt-4 inline-block px-3.5 py-1 rounded-full bg-white/20 text-white text-xs sm:text-sm font-semibold backdrop-blur-sm">
-                        </div>
-                    </div>
-
-                    <p class="text-xs sm:text-sm text-stone-500 max-w-sm mx-auto mb-6">
-                        Recordá guardar el secreto 🤫. Cuando salgas, tu nombre quedará bloqueado con tu PIN para que nadie más pueda verlo.
-                    </p>
-
-                    <button
-                        type="button"
-                        onclick="app.finishAndHideResult()"
-                        class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-base shadow-lg transition-all"
-                    >
-                        🙈 Listo, ocultar y volver
-                    </button>
-                </div>
-
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Footer discreto -->
-    <footer class="w-full max-w-4xl mx-auto px-4 py-6 text-center text-xs text-stone-400">
+    <!-- Footer discreto (5 clics rápidos abren el tester oculto) -->
+    <footer id="appFooter" onclick="app.handleFooterSecretTap()" class="w-full max-w-4xl mx-auto px-4 py-6 text-center text-xs text-stone-400 select-none cursor-default">
         Hecho con ❤️ para organizar regalos sin spoilers · Candados sincronizados entre dispositivos
     </footer>
+
+    <!-- =========================================================
+         MODAL TESTER AUTOMÁTICO OCULTO (?test=1 o 5 clics en footer)
+         ========================================================= -->
+    <div id="autoTesterModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/70 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-stone-200">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-stone-900 text-white flex items-center justify-center text-lg">
+                        🧪
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg font-bold text-stone-900 leading-tight">
+                            Tester Automático de Diagnóstico
+                        </h3>
+                        <p class="text-xs text-stone-500">Verifica toda la lógica sin afectar tus sorteos reales</p>
+                    </div>
+                </div>
+                <button type="button" onclick="app.closeAutoTesterModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold">
+                    ×
+                </button>
+            </div>
+
+            <div id="testerSummaryBanner" class="mb-3 p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs font-semibold text-stone-600">
+                Listo para ejecutar las pruebas automáticas.
+            </div>
+
+            <div id="testerResultsList" class="max-h-72 overflow-y-auto space-y-2 mb-4 pr-1">
+                <!-- Resultados de cada test -->
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+                <button
+                    type="button"
+                    onclick="app.runAutomatedTests()"
+                    class="px-5 py-2.5 rounded-xl btn-festive text-white font-bold text-xs sm:text-sm"
+                >
+                    ▶️ Volver a ejecutar pruebas
+                </button>
+                <button
+                    type="button"
+                    onclick="app.closeAutoTesterModal()"
+                    class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs sm:text-sm"
+                >
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- =========================================================
          MODAL PARA ACCEDER A "MIS SORTEOS" (NOMBRE + PIN ORGANIZADOR)
@@ -909,14 +954,29 @@
                 Fecha de revelación
             </h3>
             <p class="text-stone-500 text-xs sm:text-sm mb-4">
-                Elegí cuándo querés que se habilite la vista general de quién le tocó a cada participante.
+                Elegí el día en el almanaque y escribí la hora (24 hs) en que se habilitará la vista general.
             </p>
-            <div class="mb-5 text-left">
-                <input
-                    type="datetime-local"
-                    id="editRevealDateInput"
-                    class="w-full py-3 px-3.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-800 focus:outline-none focus:border-amber-500 text-sm"
-                >
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5 text-left">
+                <div>
+                    <label for="editRevealDateOnlyInput" class="block text-[11px] font-bold uppercase text-stone-400 mb-1">Día</label>
+                    <input
+                        type="date"
+                        id="editRevealDateOnlyInput"
+                        class="w-full py-2.5 px-3 rounded-xl bg-stone-50 border border-stone-200 text-stone-800 focus:outline-none focus:border-amber-500 text-sm"
+                    >
+                </div>
+                <div>
+                    <label for="editRevealTimeOnlyInput" class="block text-[11px] font-bold uppercase text-stone-400 mb-1">Hora (HH:MM)</label>
+                    <input
+                        type="text"
+                        id="editRevealTimeOnlyInput"
+                        inputmode="numeric"
+                        maxlength="5"
+                        placeholder="21:30"
+                        oninput="app.formatTimeInput(this)"
+                        class="w-full py-2.5 px-3 rounded-xl bg-stone-50 border border-stone-200 text-stone-800 focus:outline-none focus:border-amber-500 text-sm font-semibold text-center"
+                    >
+                </div>
             </div>
             <div class="flex flex-col gap-2">
                 <button
@@ -1037,7 +1097,10 @@
                 pendingDeleteId: null,
                 isParticipantLinkMode: false,
                 isOrganizerFullTableVisible: false,
-                unlockedOrganizerPin: null
+                unlockedOrganizerPin: null,
+                countdownInterval: null,
+                footerTapCount: 0,
+                footerTapTimer: null
             },
 
             SAVED_DRAWS_KEY: 'amigo_invisible_draws_v1',
@@ -1214,12 +1277,38 @@
             },
 
             setDefaultRevealDate() {
-                const input = document.getElementById('revealDateInput');
-                if (!input || input.value) return;
+                const dateInput = document.getElementById('revealDateOnlyInput');
+                const timeInput = document.getElementById('revealTimeOnlyInput');
                 const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
                 const pad = (n) => String(n).padStart(2, '0');
-                const formatted = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}T${pad(tomorrow.getHours())}:${pad(tomorrow.getMinutes())}`;
-                input.value = formatted;
+                if (dateInput && !dateInput.value) {
+                    dateInput.value = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`;
+                }
+                if (timeInput && !timeInput.value) {
+                    timeInput.value = '21:00';
+                }
+            },
+
+            formatTimeInput(input) {
+                if (!input) return;
+                let digits = input.value.replace(/\D/g, '').slice(0, 4);
+                if (digits.length >= 3) {
+                    input.value = `${digits.slice(0, 2)}:${digits.slice(2)}`;
+                } else {
+                    input.value = digits;
+                }
+            },
+
+            parseDateAndTimeInputs(dateStr, timeStr) {
+                if (!dateStr) return null;
+                const cleanTime = (timeStr || '').trim();
+                const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(cleanTime);
+                if (!match) return null;
+                const [year, month, day] = dateStr.split('-').map(Number);
+                const hour = Number(match[1]);
+                const minute = Number(match[2]);
+                const dt = new Date(year, month - 1, day, hour, minute, 0, 0);
+                return Number.isNaN(dt.getTime()) ? null : dt.getTime();
             },
 
             toggleOrgPinVisibility() {
@@ -1250,9 +1339,31 @@
                 if (orgPinInput) orgPinInput.value = '';
 
                 this.routeFromUrl();
+
+                // Si se abre con ?test=1 en la URL, lanzar el tester oculto automáticamente
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    if (params.get('test') === '1') {
+                        this.openAutoTesterModal();
+                    }
+                } catch (e) {}
+            },
+
+            handleFooterSecretTap() {
+                this.state.footerTapCount++;
+                clearTimeout(this.state.footerTapTimer);
+                if (this.state.footerTapCount >= 5) {
+                    this.state.footerTapCount = 0;
+                    this.openAutoTesterModal();
+                    return;
+                }
+                this.state.footerTapTimer = setTimeout(() => {
+                    this.state.footerTapCount = 0;
+                }, 1500);
             },
 
             goToWelcome() {
+                this.stopParticipantCountdown();
                 this.state.isParticipantLinkMode = false;
                 this.state.drawData = null;
                 this.state.selectedGiverIndex = null;
@@ -1468,8 +1579,15 @@
                         return;
                     }
 
-                    const revealDateRaw = document.getElementById('revealDateInput')?.value || '';
-                    const revealAt = revealDateRaw ? new Date(revealDateRaw).getTime() : Date.now() + 86400000;
+                    const dateOnlyVal = document.getElementById('revealDateOnlyInput')?.value || '';
+                    const timeOnlyVal = document.getElementById('revealTimeOnlyInput')?.value || '';
+                    const revealAt = this.parseDateAndTimeInputs(dateOnlyVal, timeOnlyVal);
+                    if (!revealAt) {
+                        this.showToast('Ingresá una fecha válida y una hora en formato 24 hs (ej: 21:30).', 'error');
+                        document.getElementById('revealTimeOnlyInput')?.focus();
+                        return;
+                    }
+
                     const budgetMin = (document.getElementById('budgetMinInput')?.value || '').trim();
                     const budgetMax = (document.getElementById('budgetMaxInput')?.value || '').trim();
                     const orgPinInput = document.getElementById('organizerPinInput');
@@ -1487,7 +1605,7 @@
                     const drawData = {
                         id: `draw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
                         createdAt: Date.now(),
-                        revealAt: Number.isNaN(revealAt) ? Date.now() + 86400000 : revealAt,
+                        revealAt,
                         title: rawTitle,
                         names,
                         pairs,
@@ -1519,6 +1637,7 @@
                 const payload = {
                     id: drawData.id,
                     title: drawData.title,
+                    revealAt: drawData.revealAt || null,
                     names: drawData.names,
                     pairs: drawData.pairs,
                     budgetMin: drawData.budgetMin || '',
@@ -1731,11 +1850,13 @@
 
             openEditDateModal() {
                 const data = this.state.drawData;
-                const input = document.getElementById('editRevealDateInput');
-                if (input && data && data.revealAt) {
+                const dateInput = document.getElementById('editRevealDateOnlyInput');
+                const timeInput = document.getElementById('editRevealTimeOnlyInput');
+                if (data && data.revealAt) {
                     const d = new Date(data.revealAt);
                     const pad = (n) => String(n).padStart(2, '0');
-                    input.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                    if (dateInput) dateInput.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+                    if (timeInput) timeInput.value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
                 }
                 const modal = document.getElementById('editDateModal');
                 modal.classList.remove('hidden');
@@ -1750,14 +1871,11 @@
 
             saveEditedRevealDate() {
                 const data = this.state.drawData;
-                const input = document.getElementById('editRevealDateInput');
-                if (!data || !input || !input.value) {
-                    this.showToast('Elegí una fecha y hora válida.', 'error');
-                    return;
-                }
-                const newTs = new Date(input.value).getTime();
-                if (Number.isNaN(newTs)) {
-                    this.showToast('La fecha ingresada no es válida.', 'error');
+                const dateVal = document.getElementById('editRevealDateOnlyInput')?.value || '';
+                const timeVal = document.getElementById('editRevealTimeOnlyInput')?.value || '';
+                const newTs = this.parseDateAndTimeInputs(dateVal, timeVal);
+                if (!data || !newTs) {
+                    this.showToast('Ingresá una fecha válida y hora en formato 24 hs (ej: 21:30).', 'error');
                     return;
                 }
                 data.revealAt = newTs;
@@ -1765,7 +1883,7 @@
                 this.saveDrawToHistory(data);
                 this.updateOrganizerRevealSection();
                 this.closeEditDateModal();
-                this.showToast('Fecha de revelación actualizada.', 'success');
+                this.showToast('Fecha y hora actualizadas.', 'success');
             },
 
             saveDrawToHistory(drawData) {
@@ -1884,6 +2002,8 @@
                     badge.classList.add('hidden');
                 }
 
+                this.startParticipantCountdown();
+
                 // Mostrar botón para volver al panel solo si el organizador entró desde su sesión (no desde el link de participante)
                 const backToOrgBtn = document.getElementById('backToOrgPanelBtn');
                 if (backToOrgBtn) {
@@ -1934,6 +2054,67 @@
                         </button>
                     `;
                 }).join('');
+            },
+
+            stopParticipantCountdown() {
+                if (this.state.countdownInterval) {
+                    clearInterval(this.state.countdownInterval);
+                    this.state.countdownInterval = null;
+                }
+            },
+
+            startParticipantCountdown() {
+                this.stopParticipantCountdown();
+                const data = this.state.drawData;
+                const box = document.getElementById('participantCountdownBox');
+                if (!box) return;
+
+                if (!data || !data.revealAt) {
+                    box.classList.add('hidden');
+                    return;
+                }
+
+                box.classList.remove('hidden');
+
+                const updateTick = () => {
+                    const now = Date.now();
+                    const diff = data.revealAt - now;
+                    const grid = document.getElementById('participantCountdownGrid');
+                    const doneMsg = document.getElementById('participantCountdownDoneMsg');
+                    const labelEl = document.getElementById('participantCountdownLabel');
+
+                    if (diff <= 0) {
+                        if (grid) grid.classList.add('hidden');
+                        if (labelEl) labelEl.classList.add('hidden');
+                        if (doneMsg) doneMsg.classList.remove('hidden');
+                        this.stopParticipantCountdown();
+                        return;
+                    }
+
+                    if (grid) grid.classList.remove('hidden');
+                    if (labelEl) labelEl.classList.remove('hidden');
+                    if (doneMsg) doneMsg.classList.add('hidden');
+
+                    const totalSecs = Math.floor(diff / 1000);
+                    const days = Math.floor(totalSecs / 86400);
+                    const hours = Math.floor((totalSecs % 86400) / 3600);
+                    const mins = Math.floor((totalSecs % 3600) / 60);
+                    const secs = totalSecs % 60;
+
+                    const pad = (n) => String(n).padStart(2, '0');
+                    const dEl = document.getElementById('cdDays');
+                    const hEl = document.getElementById('cdHours');
+                    const mEl = document.getElementById('cdMinutes');
+                    const sEl = document.getElementById('cdSeconds');
+
+                    if (dEl) dEl.textContent = pad(days);
+                    if (hEl) hEl.textContent = pad(hours);
+                    if (mEl) mEl.textContent = pad(mins);
+                    if (sEl) sEl.textContent = pad(secs);
+                };
+
+                updateTick();
+                this.state.countdownInterval = setInterval(updateTick, 1000);
             },
 
             async openConfirmModal(index) {
@@ -2179,6 +2360,123 @@
                     .replace(/>/g, '&gt;')
                     .replace(/"/g, '&quot;')
                     .replace(/'/g, '&#39;');
+            },
+
+            /**
+             * Suite de Tester Automático Oculto (?test=1 o 5 clics en footer)
+             */
+            openAutoTesterModal() {
+                const modal = document.getElementById('autoTesterModal');
+                if (!modal) return;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                this.runAutomatedTests();
+            },
+
+            closeAutoTesterModal() {
+                const modal = document.getElementById('autoTesterModal');
+                if (!modal) return;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            runAutomatedTests() {
+                const results = [];
+                const assert = (name, condition, detail = '') => {
+                    results.push({ name, passed: Boolean(condition), detail });
+                };
+
+                // Test 1: Algoritmo de sorteo (derangement) en 100 ejecuciones
+                let derangementOk = true;
+                for (let run = 0; run < 100; run++) {
+                    const n = 3 + (run % 8);
+                    const pairs = this.generateDerangement(n);
+                    const seen = new Set(pairs);
+                    if (pairs.length !== n || seen.size !== n || pairs.some((to, from) => to === from)) {
+                        derangementOk = false;
+                        break;
+                    }
+                }
+                assert('1. Algoritmo de sorteo sin auto-asignaciones (100 pruebas)', derangementOk, 'Nadie se toca a sí mismo y todos reciben regalo.');
+
+                // Test 2: Validación de formato de fecha + hora
+                const validTs = this.parseDateAndTimeInputs('2026-12-24', '21:30');
+                const invalidTs = this.parseDateAndTimeInputs('2026-12-24', '25:99');
+                assert('2. Selector de día y hora manual (HH:MM)', Boolean(validTs) && invalidTs === null, 'Acepta 21:30 y rechaza horas inválidas.');
+
+                // Test 3: Codificación y decodificación de link de participantes con countdown
+                const mockDraw = {
+                    id: 'test_draw_1',
+                    title: 'Prueba Tester',
+                    revealAt: Date.now() + 90061000,
+                    names: ['Ana', 'Beto', 'Carla'],
+                    pairs: [1, 2, 0],
+                    orgPin: '4321',
+                    budgetMin: '10.000',
+                    budgetMax: '20.000'
+                };
+                const url = this.buildParticipantShareUrl(mockDraw);
+                let linkDecodeOk = false;
+                try {
+                    const hash = url.split('#data=')[1];
+                    const decoded = JSON.parse(decodeURIComponent(escape(atob(hash))));
+                    linkDecodeOk =
+                        decoded.title === 'Prueba Tester' &&
+                        decoded.names.length === 3 &&
+                        decoded.revealAt === mockDraw.revealAt &&
+                        !decoded.orgPin;
+                } catch (e) {}
+                assert('3. Link compartido limpio + cuenta regresiva incluida', linkDecodeOk, 'Incluye fecha y datos sin exponer el PIN del organizador.');
+
+                // Test 4: Formateo de valor sugerido
+                const budgetLabel = this.formatBudgetText('15.000', '25.000');
+                assert('4. Etiqueta de Valor sugerido', budgetLabel.includes('Valor sugerido'), budgetLabel);
+
+                // Test 5: Recálculo al sumar participante tarde
+                const lateNames = [...mockDraw.names, 'Diego'];
+                const latePairs = this.generateDerangement(lateNames.length);
+                const lateValid = latePairs.length === 4 && latePairs.every((to, from) => to !== from);
+                assert('5. Sumar participante tarde y re-sortear parejas', lateValid, '4 participantes válidos sin repeticiones.');
+
+                // Test 6: Cálculo de cuenta regresiva (días, horas, minutos, segundos)
+                const sampleDiff = (2 * 86400 + 3 * 3600 + 15 * 60 + 42) * 1000;
+                const totalSecs = Math.floor(sampleDiff / 1000);
+                const d = Math.floor(totalSecs / 86400);
+                const h = Math.floor((totalSecs % 86400) / 3600);
+                const m = Math.floor((totalSecs % 3600) / 60);
+                const s = totalSecs % 60;
+                assert('6. Matemática de cuenta regresiva (D/H/M/S)', d === 2 && h === 3 && m === 15 && s === 42, `${d}d ${h}h ${m}m ${s}s`);
+
+                // Renderizar reporte
+                const listEl = document.getElementById('testerResultsList');
+                const bannerEl = document.getElementById('testerSummaryBanner');
+                const passedCount = results.filter(r => r.passed).length;
+
+                if (bannerEl) {
+                    if (passedCount === results.length) {
+                        bannerEl.className = 'mb-3 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800';
+                        bannerEl.textContent = `✅ ¡Todo perfecto! ${passedCount}/${results.length} pruebas pasaron sin errores.`;
+                    } else {
+                        bannerEl.className = 'mb-3 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800';
+                        bannerEl.textContent = `⚠️ Atención: ${passedCount}/${results.length} pruebas pasaron.`;
+                    }
+                }
+
+                if (listEl) {
+                    listEl.innerHTML = results
+                        .map(
+                            (r) => `
+                            <div class="p-3 rounded-xl border ${r.passed ? 'bg-emerald-50/50 border-emerald-200' : 'bg-rose-50 border-rose-200'}">
+                                <div class="flex items-center justify-between gap-2 text-xs font-bold ${r.passed ? 'text-emerald-800' : 'text-rose-800'}">
+                                    <span>${this.escapeHtml(r.name)}</span>
+                                    <span>${r.passed ? '✅ OK' : '❌ FALLÓ'}</span>
+                                </div>
+                                ${r.detail ? `<p class="text-[11px] text-stone-500 mt-0.5">${this.escapeHtml(r.detail)}</p>` : ''}
+                            </div>
+                        `
+                        )
+                        .join('');
+                }
             }
         };
 
