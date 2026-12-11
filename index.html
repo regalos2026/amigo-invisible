@@ -407,11 +407,12 @@
                         >
                         <button
                             type="button"
-                            onclick="app.generateRandomOrgPin()"
-                            title="Generar PIN al azar"
-                            class="px-3 py-2.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-800 transition-colors"
+                            id="toggleOrgPinBtn"
+                            onclick="app.toggleOrgPinVisibility()"
+                            title="Mostrar u ocultar PIN"
+                            class="px-3 py-2.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-200 text-sm text-amber-800 transition-colors"
                         >
-                            🎲 Azar
+                            👁️
                         </button>
                     </div>
                 </div>
@@ -1221,15 +1222,12 @@
                 input.value = formatted;
             },
 
-            generateRandomOrgPin(silent = false) {
-                const pin = String(Math.floor(1000 + Math.random() * 9000));
+            toggleOrgPinVisibility() {
                 const input = document.getElementById('organizerPinInput');
-                if (input) {
-                    input.value = pin;
-                }
-                if (!silent) {
-                    this.showToast('PIN de organizador generado al azar.', 'info');
-                }
+                const btn = document.getElementById('toggleOrgPinBtn');
+                if (!input) return;
+                const isMasked = input.classList.toggle('pin-masked');
+                if (btn) btn.textContent = isMasked ? '👁️' : '🙈';
             },
 
             handleHeaderBrandClick() {
@@ -1477,7 +1475,7 @@
                     const orgPinInput = document.getElementById('organizerPinInput');
                     const orgPinRaw = (orgPinInput ? orgPinInput.value : '').trim();
                     if (!/^\d{4}$/.test(orgPinRaw)) {
-                        this.showToast('Ingresá un PIN de organizador de 4 números (o tocá 🎲 Azar).', 'error');
+                        this.showToast('Ingresá un PIN de organizador de 4 números.', 'error');
                         if (orgPinInput) orgPinInput.focus();
                         return;
                     }
