@@ -160,7 +160,7 @@
 
     <!-- Navbar / Header minimalista -->
     <header class="w-full max-w-4xl mx-auto px-4 pt-6 pb-2 flex items-center justify-between">
-        <button id="headerBrandBtn" onclick="app.handleHeaderBrandClick()" class="flex items-center gap-2.5 group focus:outline-none">
+        <button id="headerBrandBtn" type="button" onclick="app.handleHeaderBrandClick()" class="flex items-center gap-2.5 group focus:outline-none">
             <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center text-white text-xl shadow-md group-hover:rotate-6 transition-transform">
                 🎁
             </div>
@@ -173,7 +173,7 @@
         </button>
 
         <div class="flex items-center gap-2">
-            <button id="headerHomeBtn" onclick="app.goToWelcome()" class="hidden text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3.5 py-2 rounded-full transition-colors">
+            <button id="headerHomeBtn" type="button" onclick="app.goToWelcome()" class="hidden text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3.5 py-2 rounded-full transition-colors">
                 🏠 Inicio Organizador
             </button>
         </div>
@@ -1174,7 +1174,7 @@
                 <button
                     type="button"
                     onclick="app.closeDeleteDrawModal()"
-                    class="w-full py-3 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-semibold text-sm transition-colors"
+                    class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-semibold text-sm transition-colors"
                 >
                     Cancelar
                 </button>
@@ -2585,4 +2585,102 @@
                     .replace(/"/g, '&quot;')
                     .replace(/'/g, '&#39;');
             },
-// ... existing code ... -->
+
+            getSavedDrawsList() {
+                try {
+                    const raw = localStorage.getItem(this.SAVED_DRAWS_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    return [];
+                }
+            },
+
+            saveTabOrgDraw(drawData) {
+                try {
+                    if (drawData) {
+                        sessionStorage.setItem(this.TAB_ORG_DRAW_KEY, JSON.stringify(drawData));
+                    } else {
+                        sessionStorage.removeItem(this.TAB_ORG_DRAW_KEY);
+                    }
+                } catch (e) {}
+            },
+
+            loadTabOrgDraw() {
+                try {
+                    const raw = sessionStorage.getItem(this.TAB_ORG_DRAW_KEY);
+                    return raw ? JSON.parse(raw) : null;
+                } catch (e) {
+                    return null;
+                }
+            },
+
+            requestDeleteCurrentDraw() {
+                const draw = this.state.drawData;
+                if (!draw) return;
+                this.state.pendingDeleteId = draw.id;
+                const nameDisplay = document.getElementById('deleteDrawNameDisplay');
+                if (nameDisplay) nameDisplay.textContent = draw.title || 'este sorteo';
+                const modal = document.getElementById('deleteDrawModal');
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }
+            },
+
+            closeDeleteDrawModal() {
+                const modal = document.getElementById('deleteDrawModal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            },
+
+            async confirmDeleteSavedDraw() {
+                const draw = this.state.drawData;
+                const deleteId = this.state.pendingDeleteId || (draw && draw.id);
+                if (!deleteId) return;
+
+                try {
+                    const remaining = this.getSavedDrawsList().filter((d) => d.id !== deleteId);
+                    localStorage.setItem(this.SAVED_DRAWS_KEY, JSON.stringify(remaining));
+                } catch (e) {}
+
+                if (draw && draw.orgPin && draw.title) {
+                    await this.publishDeleteDrawToCloud(deleteId, draw.orgPin, draw.title);
+                }
+
+                this.closeDeleteDrawModal();
+                this.showToast('Sorteo eliminado.', 'info');
+                this.goToWelcome();
+            },
+
+            showToast(message, type = 'info') {
+                const container = document.getElementById('toastContainer');
+                if (!container) return;
+
+                const styles = {
+                    success: 'bg-emerald-600 text-white border-emerald-500',
+                    error: 'bg-rose-600 text-white border-rose-500',
+                    info: 'bg-stone-900 text-white border-stone-700'
+                };
+
+                const toast = document.createElement('div');
+                toast.className = `px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-semibold text-center transition-all duration-300 ${styles[type] || styles.info}`;
+                toast.textContent = message;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(8px)';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
