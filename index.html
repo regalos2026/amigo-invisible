@@ -212,7 +212,7 @@
                     <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-100 text-center">
                         <div class="text-2xl mb-1.5">👀</div>
                         <div class="font-bold text-stone-800 text-sm mb-1">Control en vivo</div>
-                        <p class="text-xs text-stone-500">Chequeá quiénes ya ingresaron y sumá participantes tarde con tu PIN.</p>
+                        <p class="text-xs text-stone-500">Chequeá quiénes ya ingresaron, editá nombres o sumá y quitá participantes con tu PIN.</p>
                     </div>
                     <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100 text-center">
                         <div class="text-2xl mb-1.5">📅</div>
@@ -532,18 +532,18 @@
                     </div>
                 </div>
 
-                <!-- Bloque 2: Control de Participantes y Sumar Tarde -->
+                <!-- Bloque 2: Control de Participantes, Editar, Eliminar y Sumar Tarde -->
                 <div class="p-4 sm:p-5 rounded-2xl bg-stone-50 border border-stone-200/80 mb-6">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <div>
                             <h3 class="font-bold text-stone-800 text-sm sm:text-base">
-                                👀 Control de ingresos al sorteo
+                                👀 Participantes y control de ingresos
                             </h3>
                             <p id="orgProgressSummary" class="text-xs text-stone-500">
                                 Verificando quiénes ya entraron...
                             </p>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <button
                                 type="button"
                                 onclick="app.refreshOrganizerStatus()"
@@ -563,7 +563,7 @@
                     </div>
 
                     <div id="orgParticipantsStatusList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <!-- Lista de estado de cada participante -->
+                        <!-- Lista de estado + editar + eliminar de cada participante -->
                     </div>
                 </div>
 
@@ -744,6 +744,13 @@
                     </p>
 
                     <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+                        <button
+                            type="button"
+                            onclick="app.downloadResultCardImage()"
+                            class="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-sm transition-colors"
+                        >
+                            📥 Descargar imagen
+                        </button>
                         <button
                             type="button"
                             onclick="app.finishAndHideResult()"
@@ -990,6 +997,104 @@
     </div>
 
     <!-- =========================================================
+         MODAL PARA EDITAR NOMBRE DE PARTICIPANTE (ORGANIZADOR)
+         ========================================================= -->
+    <div id="editParticipantModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-rose-100 text-center">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl">
+                ✏️
+            </div>
+            <h3 class="font-display text-xl font-bold text-stone-900 mb-1">
+                Editar nombre
+            </h3>
+            <p class="text-stone-500 text-xs sm:text-sm mb-4">
+                Corregí el nombre de <strong id="editParticipantOldNameDisplay" class="text-stone-800"></strong>. Su PIN y su pareja sorteada se mantienen intactos.
+            </p>
+
+            <form onsubmit="event.preventDefault(); app.saveEditedParticipantName();" class="space-y-3 mb-2 text-left">
+                <div>
+                    <label for="editParticipantNameInput" class="block text-xs font-bold text-stone-600 mb-1">
+                        Nuevo nombre
+                    </label>
+                    <input
+                        type="text"
+                        id="editParticipantNameInput"
+                        autocomplete="off"
+                        maxlength="30"
+                        class="w-full py-2.5 px-3.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-800 focus:outline-none focus:border-rose-500"
+                    >
+                </div>
+
+                <div class="flex flex-col gap-2 pt-2">
+                    <button
+                        type="submit"
+                        class="w-full py-3.5 px-4 rounded-2xl btn-festive text-white font-bold text-sm"
+                    >
+                        💾 Guardar nombre
+                    </button>
+                    <button
+                        type="button"
+                        onclick="app.closeEditParticipantModal()"
+                        class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-semibold text-sm transition-colors"
+                    >
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL PARA ELIMINAR PARTICIPANTE (ORGANIZADOR)
+         ========================================================= -->
+    <div id="removeParticipantModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-rose-100 text-center">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl">
+                🗑️
+            </div>
+            <h3 class="font-display text-xl font-bold text-stone-900 mb-1">
+                ¿Quitar participante?
+            </h3>
+            <p class="text-stone-500 text-xs sm:text-sm mb-4">
+                Vas a quitar a <strong id="removeParticipantNameDisplay" class="text-stone-800"></strong> del sorteo. Se recalcularán las parejas y se actualizará el enlace para compartir.
+            </p>
+
+            <div class="mb-4 text-left">
+                <label for="removeParticipantOrgPinInput" class="block text-xs font-bold text-stone-600 mb-1">
+                    PIN de organizador (4 números)
+                </label>
+                <input
+                    type="text"
+                    id="removeParticipantOrgPinInput"
+                    autocomplete="off"
+                    inputmode="numeric"
+                    maxlength="4"
+                    placeholder="••••"
+                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); app.confirmRemoveParticipantFromDraw(); }"
+                    class="pin-masked w-full text-center tracking-[0.4em] font-display text-lg font-bold py-2.5 px-3 rounded-xl bg-stone-50 border border-stone-200 focus:outline-none focus:border-rose-500"
+                >
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button
+                    type="button"
+                    onclick="app.confirmRemoveParticipantFromDraw()"
+                    class="w-full py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition-colors"
+                >
+                    Sí, quitar y actualizar link
+                </button>
+                <button
+                    type="button"
+                    onclick="app.closeRemoveParticipantModal()"
+                    class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-semibold text-sm transition-colors"
+                >
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
          MODAL PARA EDITAR FECHA DE REVELACIÓN (ORGANIZADOR)
          ========================================================= -->
     <div id="editDateModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
@@ -1141,6 +1246,8 @@
                 participants: [],
                 drawData: null,
                 selectedGiverIndex: null,
+                editingParticipantIndex: null,
+                removingParticipantIndex: null,
                 pendingDeleteId: null,
                 isParticipantLinkMode: false,
                 isOrganizerFullTableVisible: false,
@@ -1735,10 +1842,30 @@
                         if (entered) joinedCount++;
                         return `
                             <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border ${entered ? 'border-emerald-200' : 'border-stone-200'}">
-                                <span class="font-semibold text-sm text-stone-800 truncate">${this.escapeHtml(name)}</span>
-                                <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${entered ? 'bg-emerald-100 text-emerald-700' : 'bg-stone-100 text-stone-500'}">
-                                    ${entered ? '✅ Ya entró' : '⏳ Pendiente'}
-                                </span>
+                                <div class="min-w-0">
+                                    <div class="font-semibold text-sm text-stone-800 truncate">${this.escapeHtml(name)}</div>
+                                    <span class="inline-block mt-0.5 text-[11px] font-bold px-2 py-0.5 rounded-full ${entered ? 'bg-emerald-100 text-emerald-700' : 'bg-stone-100 text-stone-500'}">
+                                        ${entered ? '✅ Ya entró' : '⏳ Pendiente'}
+                                    </span>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                        type="button"
+                                        onclick="app.openEditParticipantModal(${idx})"
+                                        class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-800 text-xs font-bold transition-colors"
+                                        title="Editar nombre"
+                                    >
+                                        ✏️
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onclick="app.openRemoveParticipantModal(${idx})"
+                                        class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition-colors"
+                                        title="Quitar participante"
+                                    >
+                                        🗑️
+                                    </button>
+                                </div>
                             </div>
                         `;
                     })
@@ -1747,6 +1874,142 @@
                 if (summaryEl) {
                     summaryEl.textContent = `${joinedCount} de ${data.names.length} participantes ya crearon su PIN y vieron su sorteo.`;
                 }
+            },
+
+            /**
+             * Editar nombre de un participante desde el panel del organizador
+             */
+            openEditParticipantModal(index) {
+                const data = this.state.drawData;
+                if (!data || !data.names[index]) return;
+                this.state.editingParticipantIndex = index;
+                const oldNameEl = document.getElementById('editParticipantOldNameDisplay');
+                const inputEl = document.getElementById('editParticipantNameInput');
+                if (oldNameEl) oldNameEl.textContent = data.names[index];
+                if (inputEl) inputEl.value = data.names[index];
+
+                const modal = document.getElementById('editParticipantModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    if (inputEl) {
+                        inputEl.focus();
+                        inputEl.select();
+                    }
+                }, 100);
+            },
+
+            closeEditParticipantModal() {
+                this.state.editingParticipantIndex = null;
+                const modal = document.getElementById('editParticipantModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            saveEditedParticipantName() {
+                const idx = this.state.editingParticipantIndex;
+                const data = this.state.drawData;
+                const inputEl = document.getElementById('editParticipantNameInput');
+                if (!data || idx === null || idx === undefined || !inputEl) return;
+
+                const newName = inputEl.value.trim().replace(/\s+/g, ' ');
+                if (!newName) {
+                    this.showToast('El nombre no puede quedar vacío.', 'error');
+                    inputEl.focus();
+                    return;
+                }
+
+                const duplicate = data.names.some(
+                    (n, i) => i !== idx && n.toLowerCase() === newName.toLowerCase()
+                );
+                if (duplicate) {
+                    this.showToast('Ya existe otro participante con ese nombre.', 'error');
+                    inputEl.focus();
+                    return;
+                }
+
+                data.names[idx] = newName;
+                this.saveTabOrgDraw(data);
+                this.saveDrawToHistory(data);
+                this.closeEditParticipantModal();
+                this.renderOrganizerDashboard();
+                this.showToast(`Nombre actualizado a "${newName}".`, 'success');
+            },
+
+            /**
+             * Quitar participante desde el panel del organizador y recalcular sorteo
+             */
+            openRemoveParticipantModal(index) {
+                const data = this.state.drawData;
+                if (!data || !data.names[index]) return;
+                if (data.names.length <= 3) {
+                    this.showToast('Un sorteo necesita al menos 3 participantes.', 'error');
+                    return;
+                }
+                this.state.removingParticipantIndex = index;
+                const nameEl = document.getElementById('removeParticipantNameDisplay');
+                const pinEl = document.getElementById('removeParticipantOrgPinInput');
+                if (nameEl) nameEl.textContent = data.names[index];
+                if (pinEl) pinEl.value = '';
+
+                const modal = document.getElementById('removeParticipantModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    if (pinEl) pinEl.focus();
+                }, 100);
+            },
+
+            closeRemoveParticipantModal() {
+                this.state.removingParticipantIndex = null;
+                const modal = document.getElementById('removeParticipantModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            confirmRemoveParticipantFromDraw() {
+                const idx = this.state.removingParticipantIndex;
+                const oldData = this.state.drawData;
+                const pinEl = document.getElementById('removeParticipantOrgPinInput');
+                if (!oldData || idx === null || idx === undefined) return;
+
+                const enteredPin = (pinEl ? pinEl.value : '').trim();
+                if (oldData.orgPin && enteredPin !== oldData.orgPin) {
+                    this.showToast('PIN de organizador incorrecto.', 'error');
+                    if (pinEl) pinEl.focus();
+                    return;
+                }
+
+                if (oldData.names.length <= 3) {
+                    this.showToast('Un sorteo necesita al menos 3 participantes.', 'error');
+                    return;
+                }
+
+                const removedName = oldData.names[idx];
+                const newNames = oldData.names.filter((_, i) => i !== idx);
+                const newPairs = this.generateDerangement(newNames.length);
+
+                const updatedData = {
+                    id: oldData.id,
+                    createdAt: oldData.createdAt || Date.now(),
+                    revealAt: oldData.revealAt,
+                    title: oldData.title,
+                    names: newNames,
+                    pairs: newPairs,
+                    orgPin: oldData.orgPin,
+                    budgetMin: oldData.budgetMin || '',
+                    budgetMax: oldData.budgetMax || ''
+                };
+
+                this.state.drawData = updatedData;
+                this.state.isOrganizerFullTableVisible = false;
+                this.remotePins = {};
+                this.saveTabOrgDraw(updatedData);
+                this.saveDrawToHistory(updatedData);
+
+                this.closeRemoveParticipantModal();
+                this.renderOrganizerDashboard();
+                this.showToast(`Se quitó a "${removedName}". Recordá compartir el nuevo enlace actualizado.`, 'success');
             },
 
             async refreshOrganizerStatus() {
@@ -2361,6 +2624,19 @@
                 link.href = canvas.toDataURL('image/png');
                 link.click();
                 this.showToast('¡Tarjeta descargada!', 'success');
+            },
+
+            openLateAddModal() {
+                const pinEl = document.getElementById('lateOrgPinInput');
+                const nameEl = document.getElementById('lateParticipantNameInput');
+                if (pinEl) pinEl.value = '';
+                if (nameEl) nameEl.value = '';
+                const modal = document.getElementById('lateAddModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    if (pinEl) pinEl.focus();
+                }, 100);
             },
 
             closeLateAddModal() {
